@@ -2,6 +2,8 @@ import * as M from './music.js';
 import * as A from './audio.js';
 import * as S from './srs.js';
 import { renderKeyboard, fitRange } from './keyboard.js';
+import * as F from './feedback.js';
+import { explainBlock } from './ui.js';
 import { h, toast, openSheet, toggleRow, chipSelect, segmented, rand, setStreak, answerInput, ROOT_BUTTONS, chooser } from './ui.js';
 
 const DEF = {
@@ -25,7 +27,8 @@ function candidates() {
 function makeQuestion() {
   const cands = candidates();
   if (!cands.length) return null;
-  const key = S.pick('chords', cands);
+  const forced = new URLSearchParams(location.search).get('chord'); // e.g. ?chord=mMaj7:3:3 (testing/debug)
+  const key = forced && cands.includes('ch:' + forced) ? 'ch:' + forced : S.pick('chords', cands);
   const [kind, t, r, inv] = key.split(':');
   const rootPc = +r;
   if (kind === 'rl') {
@@ -51,14 +54,60 @@ function makeQuestion() {
     detail: isExt ? M.CHORD_TYPES[type].name : M.INV_NAMES[inversion] };
 }
 
-function kbFor(marksMode) {
+let kbRange = null;
+function kbFor(fbMarks = null) {
   const marks = new Map();
-  for (const m of q.notes) {
-    marks.set(m, { cls: marksMode === 'good' ? 'good' : marksMode === 'bad' ? 'miss' : 'on', label: marksMode ? M.prettyNote(q.names[M.mod12(m)]) : '' });
+  if (!fbMarks) {
+    for (const m of q.notes) marks.set(m, { cls: 'on' });
+  } else {
+    for (const [m, v] of fbMarks.marks) marks.set(m, v);
   }
-  const [lo, hi] = fitRange(q.notes, 14);
+  if (!kbRange) kbRange = fitRange(q.notes, 14);
+  let [lo, hi] = kbRange;
+  if (fbMarks && fbMarks.ghosts.length) {
+    // place "your answer" ghost notes inside the visible range, nearest the chord
+    const mid = (Math.min(...q.notes) + Math.max(...q.notes)) / 2;
+    for (const g of fbMarks.ghosts) {
+      let best = null;
+      for (let m = lo; m <= hi; m++) if (M.mod12(m) === g.pc && !marks.has(m) && (best === null || Math.abs(m - mid) < Math.abs(best - mid))) best = m;
+      if (best === null) { // extend range
+        for (let m = lo - 1; m >= lo - 12; m--) if (M.mod12(m) === g.pc) { best = m; lo = m; while (lo % 12 !== 0 && lo % 12 !== 5) lo--; break; }
+      }
+      if (best !== null) marks.set(best, { cls: 'yours', label: M.prettyNote(g.name), sub: g.fnUser });
+    }
+  }
   return renderKeyboard({ lo, hi, marks, onKey: (m) => { A.unlock(); A.note(m, 0, 0.9); } });
 }
+
+// Build keyboard feedback: target notes colored, user's differing notes dashed
+export function buildKbFeedback(q, parsed, ex) {
+  const marks = new Map();
+  const fnT = F.functionMap(q.rootPc, q.type);
+  const usr = parsed ? F.userChordNotes(parsed) : [];
+  const usrPcs = new Set(usr.map((x) => x.pc));
+  const showCompare = parsed && !ex.correct;
+  const legend = [];
+  let anyGood = false, anyThere = false;
+  for (const m of q.notes) {
+    const pc = M.mod12(m);
+    const cls = showCompare && !usrPcs.has(pc) ? 'onlythere' : (parsed ? 'good' : 'on');
+    if (cls === 'good') anyGood = true; if (cls === 'onlythere') anyThere = true;
+    marks.set(m, { cls, label: M.prettyNote(q.names[pc] ?? ''), sub: fnT[pc] || '' });
+  }
+  const tgtPcs = new Set(Object.keys(fnT).map(Number));
+  const ghosts = showCompare ? usr.filter((u) => !tgtPcs.has(u.pc)).map((u) => ({ pc: u.pc, name: u.name, fnUser: u.fn })) : [];
+  if (anyGood) legend.push(['good', showCompare ? 'in the chord and in your answer' : 'chord note']);
+  if (anyThere) legend.push(['onlythere', 'in the chord, not in your answer']);
+  if (ghosts.length) legend.push(['yours', 'in your answer, not in the chord']);
+  return { marks, ghosts, legend };
+}
+
+function legendEl(legend) {
+  if (!legend.length || (legend.length === 1 && legend[0][0] === 'on')) return null;
+  return h('div', { class: 'legend' }, legend.map(([c, t]) => h('span', {}, h('i', { class: c }), t)));
+}
+
+// DOM for chord feedback
 
 export function mount(el) {
   cfg = S.getSettings('chords', DEF);
@@ -67,7 +116,7 @@ export function mount(el) {
 
 function next() {
   A.stopAll();
-  q = makeQuestion(); answered = false;
+  q = makeQuestion(); answered = false; kbRange = null;
   root.innerHTML = '';
   if (!q) { root.append(h('div', { class: 'card' }, 'Pick at least one chord type and key in settings.')); return; }
   const kbHolder = h('div', {}, kbFor(null));
@@ -76,7 +125,7 @@ function next() {
   const nextBtn = h('button', { class: 'btn primary', style: { display: 'none' }, onclick: () => { A.unlock(); next(); if (cfg.autoplay) setTimeout(play, 50); } }, 'Next →');
   const card = h('div', { class: 'card' },
     h('div', { class: 'prompt' }, q.kind === 'rl' ? 'Name this rootless voicing' : 'Name this chord',
-      h('small', {}, q.kind === 'rl' ? 'Root is NOT played — what chord is it?' : (q.isExt ? 'Extended chord' : (cfg.requireInv ? 'Include the inversion (slash or “1st inv”)' : 'Inversion optional')))),
+      h('small', {}, q.kind === 'rl' ? 'Root is NOT played — what chord is it?' : (q.isExt ? 'Extended chord' : (cfg.requireInv ? 'Root, quality and inversion (e.g. “1st”)' : 'Inversion optional')))),
     kbHolder,
     h('div', { class: 'row nowrap' },
       h('button', { class: 'btn', onclick: play }, '▶ Hear'),
@@ -86,8 +135,9 @@ function next() {
   );
   const modeSeg = segmented([['tap', 'Tap'], ['type', 'Type']], cfg.mode, (v) => { cfg.mode = v; S.save(); renderAnswer(); });
   const ansBox = h('div');
-  const answerCard = h('div', { class: 'card' }, modeSeg, ansBox, fb, h('div', { class: 'actions' }, nextBtn));
-  root.append(card, answerCard);
+  const answerCard = h('div', { class: 'card answer-card' }, modeSeg, ansBox);
+  const fbCard = h('div', { class: 'card fb-card', style: { display: 'none' } }, fb, h('div', { class: 'actions' }, nextBtn));
+  root.append(card, fbCard, answerCard);
 
   let rootSel, qualSel, invSel;
   function renderAnswer() {
@@ -117,7 +167,7 @@ function next() {
     const type = qualSel.value, rootPc = rootSel.value;
     const inv = invSel ? (invSel.value ?? 0) : 0;
     const pcs = M.chordPcs(rootPc, type);
-    const parsed = { rootPc, type, inversion: inv < pcs.length ? inv : -1, bassName: inv < pcs.length ? null : '?', bassPc: inv < pcs.length ? pcs[inv] : -1 };
+    const parsed = { rootPc, type, inversion: inv < pcs.length ? inv : -1, bassName: inv < pcs.length ? null : '?', bassPc: inv < pcs.length ? pcs[inv] : -1, inversionExplicit: !!invSel };
     grade(parsed, M.prettySymbol(M.preferredRootName(rootPc, type) + M.CHORD_TYPES[type].sym) + (inv ? ` (${M.INV_NAMES[inv]})` : ''));
   }
   function submitTyped(text) {
@@ -137,21 +187,25 @@ function next() {
   }
   function finish(correct, parsed, yours, note = '') {
     answered = true;
-    const it = S.answer('chords', q.key, correct, q.answer + ' · ' + q.detail);
+    const special = q.kind === 'rl' || q.isExt;
+    const invMatters = !special && cfg.requireInv;
+    const ex = F.explainChord(q, parsed, { requireInversion: cfg.requireInv, mode: cfg.mode });
+    correct = parsed ? ex.correct : false;
+    const it = S.answer('chords', q.key, correct, F.plainChordName(q.rootPc, q.type, { inv: q.inversion, inversionMatters: invMatters, rootName: q.rootName }));
     setStreak(S.load().quizzes.chords.streak);
-    kbHolder.innerHTML = ''; kbHolder.append(kbFor(correct ? 'good' : 'bad'));
-    const spelled = q.notes.map((m) => M.prettyNote(q.names[M.mod12(m)])).join(' ');
-    fb.className = 'feedback show ' + (correct ? 'good' : 'bad'); setTimeout(() => fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
+    const kbf = buildKbFeedback(q, parsed, ex);
+    kbHolder.innerHTML = ''; kbHolder.append(kbFor(kbf));
+    const lg = legendEl(kbf.legend); if (lg) kbHolder.append(lg);
+    fb.className = 'feedback show ' + (correct ? 'good' : 'bad');
     fb.innerHTML = '';
-    fb.append(...[
-      h('div', {}, correct ? '✓ ' : '✗ ', q.answer, h('span', { class: 'muted' }, ' — ', q.detail)),
-      h('div', { class: 'sub' }, 'Notes (low→high): ', spelled),
-      !correct && yours ? h('div', { class: 'sub' }, 'You said: ', yours) : null,
-      note ? h('div', { class: 'sub' }, note) : null,
-      q.kind === 'rl' ? h('div', { class: 'sub' }, 'Accepted: ', q.accept.map((t) => M.prettySymbol(q.rootName + M.CHORD_TYPES[t].sym)).join(', ')) : null,
-      h('div', { class: 'sub' }, `This chord: ${it.c}/${it.n} correct`),
-    ].filter(Boolean));
-    if (rootSel && cfg.mode === 'tap') { rootSel.mark(q.rootPc, 'good'); }
+    fbCard.style.display = '';
+    answerCard.style.display = 'none';
+    const extra = [];
+    if (q.kind === 'rl') extra.push(h('p', { class: 'small muted', style: { margin: '6px 0 0' } }, 'Rootless voicing — accepted: ', q.accept.map((t) => M.prettySymbol(q.rootName + M.CHORD_TYPES[t].sym)).join(', ')));
+    extra.push(h('div', { class: 'row small muted', style: { margin: '4px 0 0', justifyContent: 'space-between' } }, h('span', {}, `This chord: ${it.c}/${it.n} correct`),
+      h('button', { class: 'btn ghost small', style: { minHeight: '44px', padding: '0 10px' }, onclick: () => { answerCard.style.display = ''; } }, 'Show my answer')));
+    fb.append(...explainBlock(Object.assign({}, ex, { answer: ex.answerPlain }), { extra }));
+    setTimeout(() => kbHolder.closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' }), 30);
     nextBtn.style.display = '';
     if (!correct || cfg.autoplay) A.chord(q.notes, { arpeggio: !correct });
     if (correct && cfg.autoNext) setTimeout(() => { if (answered && root.contains(nextBtn)) nextBtn.click(); }, 1400);

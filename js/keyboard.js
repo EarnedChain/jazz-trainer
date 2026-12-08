@@ -43,13 +43,21 @@ export function renderKeyboard(opts) {
     r.setAttribute('class', `key ${black ? 'black' : 'white'} ${mk ? mk.cls || 'on' : ''}`);
     r.dataset.midi = m;
     (black ? g2 : g1).appendChild(r);
-    if (mk && mk.label) {
+    if (mk && (mk.label || mk.sub)) {
       const t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', x + w / 2); t.setAttribute('y', black ? h - 8 : h - 9);
+      t.setAttribute('x', x + w / 2); t.setAttribute('y', black ? h - 6 : h - 7);
       t.setAttribute('class', `klabel ${black ? 'onblack' : ''}`);
       t.setAttribute('text-anchor', 'middle');
-      t.textContent = mk.label;
+      t.textContent = mk.label || '';
       g3.appendChild(t);
+      if (mk.sub) { // chord-tone function (R, ♭3, 5, 7 …) just above the note name
+        const f = document.createElementNS(NS, 'text');
+        f.setAttribute('x', x + w / 2); f.setAttribute('y', black ? h - 15 : h - 19);
+        f.setAttribute('class', `kfn ${black ? 'onblack' : ''}`);
+        f.setAttribute('text-anchor', 'middle');
+        f.textContent = mk.sub;
+        g3.appendChild(f);
+      }
     }
     if (mk && mk.dot) {
       const c = document.createElementNS(NS, 'circle');

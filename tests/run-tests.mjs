@@ -5,6 +5,7 @@ import { parseMidi } from '../js/importers.js';
 import * as SRS from '../js/srs.js';
 import { titleMatches, displayTitle } from '../js/titles.js';
 import { parseYouTubeUrl, parseTime } from '../js/yt.js';
+import * as F from '../js/feedback.js';
 
 let pass = 0, fail = 0;
 function eq(a, b, msg) {
@@ -179,6 +180,61 @@ eq(parseYouTubeUrl('https://www.youtube.com/watch?v=ylXk1LBvIqU&t=1m5s').start, 
 eq(parseYouTubeUrl('https://m.youtube.com/shorts/ylXk1LBvIqU').id, 'ylXk1LBvIqU', 'shorts');
 eq(parseYouTubeUrl('https://example.com/x'), null, 'not youtube');
 eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
+
+// ---- teaching feedback: Sam's case D E♭ G♭ B♭ = E♭mMaj7, 3rd inversion; he tapped E♭ maj7, 3rd
+{
+  const q = { kind: 'normal', rootPc: 3, rootName: 'Eb', type: 'mMaj7', inversion: 3, notes: [62, 63, 66, 70] };
+  for (const typed of ['Eb maj7 3rd inversion', 'E♭maj7/D', 'D# maj7 3rd inv', 'Eb major 7, third inversion']) {
+    const p = M.parseChordAnswer(typed);
+    ok(!p.error, 'parse ' + typed);
+    const ex = F.explainChord(q, p);
+    eq(ex.correct, false, 'wrong quality ' + typed);
+    eq(ex.answerPlain, 'E♭ mMaj7, 3rd inversion', 'plain answer');
+    eq(ex.slash, 'E♭mMaj7/D', 'slash secondary');
+    eq(ex.parts.map((x) => [x.label, x.ok]), [['Root', true], ['Quality', false], ['Inversion', true]], 'parts breakdown ' + typed);
+    ok(ex.why.some((w) => /would have G; this chord has G♭/.test(w) && /minor 3rd above E♭/.test(w)), 'note difference explained: ' + ex.why.join(' '));
+    ok(!ex.why.some((w) => /slash|\/D/.test(w)), 'never implies slash required');
+  }
+  for (const typed of ['EbmMaj7/D', 'Eb mMaj7 3rd inversion', 'Eb minor major 7 / D', 'D#mMaj7/D', 'Ebm(maj7), 3rd inv']) {
+    const ex = F.explainChord(q, M.parseChordAnswer(typed));
+    eq(ex.correct, true, 'correct regardless of notation: ' + typed);
+    ok(ex.parts.every((x) => x.ok), 'all parts ok: ' + typed);
+  }
+  // right chord, inversion not stated -> counted as root position
+  const exN = F.explainChord(q, M.parseChordAnswer('EbmMaj7'));
+  eq(exN.correct, false, 'no inversion stated = root position');
+  eq(exN.parts.map((x) => x.ok), [true, true, false], 'only inversion wrong');
+  ok(exN.why.some((w) => /lowest note is D, the 7th of E♭, so it's 3rd inversion/.test(w)), 'bass explanation: ' + exN.why.join(' '));
+  eq(F.explainChord(q, M.parseChordAnswer('EbmMaj7'), { requireInversion: false }).correct, true, 'inversion optional setting');
+  // inversion mistake
+  const ex2 = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'maj7', inversion: 1, notes: [52, 55, 59, 60] }, M.parseChordAnswer('Cmaj7'));
+  eq(ex2.parts.map((x) => [x.label, x.ok]), [['Root', true], ['Quality', true], ['Inversion', false]], 'inversion-only mistake');
+  ok(ex2.why.some((w) => /lowest note is E, the 3rd of C, so it's 1st inversion/.test(w)), 'bass explanation: ' + ex2.why.join(' '));
+  // root mistake
+  const ex3 = F.explainChord({ kind: 'normal', rootPc: 2, rootName: 'D', type: 'min7', inversion: 2, notes: [57, 60, 62, 65] }, M.parseChordAnswer('A m7b5 1st inversion'));
+  eq(ex3.parts[0].ok, false, 'root wrong');
+  ok(ex3.why.some((w) => /stacked 3rds: D–F–A–C/.test(w)), 'stack-in-thirds tip: ' + ex3.why.join(' '));
+  // alias C6 = Am7/C
+  const ex4 = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'six', inversion: 0, notes: [60, 64, 67, 69] }, M.parseChordAnswer('Am7/C'));
+  eq(ex4.correct, true, 'alias accepted');
+  ok(ex4.parts.every((x) => x.ok), 'alias parts not marked wrong');
+  eq(F.functionMap(3, 'mMaj7'), { 3: 'R', 6: '♭3', 10: '5', 2: '7' }, 'function labels');
+  eq(F.functionMap(0, 'dom7'), { 0: 'R', 4: '3', 7: '5', 10: '♭7' }, 'function labels dom7');
+  eq(F.functionMap(0, 'dim7')[9], '°7', 'dim7 label');
+}
+// ---- degrees feedback
+{
+  const dq = { qt: 'chordOf', parent: 'major', kname: 'Eb', k: 3, d: 5, seventh: true, names: M.scaleNoteNames('Eb', 'major') };
+  dq.ch = M.diatonicChord('Eb', 'major', 5, true);
+  const ex = F.explainDegree(dq, M.parseChordAnswer('Cmaj7'));
+  eq(ex.correct, false, 'vi Cmaj7 wrong');
+  ok(ex.why[0].startsWith('vi is C; in a major key the vi chord is minor 7, so Cm7'), 'vi explanation: ' + ex.why[0]);
+  eq(F.stepPattern('major'), 'W W H W W W H', 'major step pattern');
+  eq(F.stepPattern('dorian'), 'W H W W W H W', 'dorian step pattern');
+  const b = F.explainScaleBuild(3, 'dorian', new Set([3, 5, 6, 8, 10, 0, 2]));
+  eq(b.missing.map((x) => x.name), ['Db'], 'missing Db');
+  eq(b.extra.map((x) => x.name), ['D'], 'extra D');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -87,3 +87,13 @@ export function chooser(options, { cols = 6, small = false, value = null, onchan
   }
   return { el: wrap, get value() { return cur; }, set(v) { cur = v; btns.forEach((x, k) => x.classList.toggle('on', k === v)); }, mark(val, cls) { const b = btns.get(val); if (b) b.classList.add(cls); }, btns };
 }
+
+// Shared feedback layout: headline, part pills (Root ✓ · Quality ✗ …), collapsible "Why"
+export function explainBlock(ex, { extra = [] } = {}) {
+  const parts = ex.parts && ex.parts.length ? h('div', { class: 'parts' }, ex.parts.map((p) => {
+    const txt = p.sameNotes ? `${p.yours} = ${p.actual}` : p.ok ? p.yours : `you said ${p.yours} · it's ${p.actual}`;
+    return h('span', { class: 'part ' + (p.ok ? 'ok' : 'no') }, h('span', { class: 'lbl' }, p.label), ' ', txt, ' ', h('span', { class: 'mk' }, p.ok ? '✓' : '✗'));
+  })) : null;
+  const why = ex.why && ex.why.length ? h('details', { class: 'why', open: !ex.correct }, h('summary', {}, ex.correct ? 'Why this is right' : 'Why'), ex.why.map((w) => h('p', {}, w))) : null;
+  return [h('div', { class: 'fb-head' }, ex.correct ? '✓ ' : '✗ ', ex.answer), ex.slash ? h('div', { class: 'fb-slash' }, `also written ${ex.slash}`) : null, parts, why, ...extra].filter(Boolean);
+}

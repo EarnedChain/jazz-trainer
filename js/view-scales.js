@@ -2,6 +2,8 @@ import * as M from './music.js';
 import * as A from './audio.js';
 import * as S from './srs.js';
 import { renderKeyboard, fitRange } from './keyboard.js';
+import * as F from './feedback.js';
+import { explainBlock } from './ui.js';
 import { h, toast, openSheet, toggleRow, chipSelect, segmented, setStreak, answerInput, ROOT_BUTTONS, chooser } from './ui.js';
 
 const DEF = {
@@ -39,8 +41,14 @@ function finishCommon(quizKey, key, correct, label, fb, nextBtn, lines) {
   answered = true;
   const it = S.answer('scales', key, correct, label);
   setStreak(S.load().quizzes.scales.streak);
-  fb.className = 'feedback show ' + (correct ? 'good' : 'bad'); setTimeout(() => fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); fb.innerHTML = '';
-  fb.append(...lines.map((l, i) => h('div', { class: i ? 'sub' : '' }, i === 0 ? (correct ? '✓ ' : '✗ ') : '', l)), h('div', { class: 'sub' }, `This item: ${it.c}/${it.n} correct`));
+  fb.className = 'feedback show ' + (correct ? 'good' : 'bad'); fb.innerHTML = '';
+  const fbc = fb.closest('.fb-card'); if (fbc) fbc.style.display = '';
+  document.querySelectorAll('#view .answer-card').forEach((c) => (c.style.display = 'none'));
+  setTimeout(() => { const qc = document.querySelector('#view .card'); qc && qc.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30);
+  if (lines.explain) { fb.append(...explainBlock(lines.explain, { extra: [h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, `This item: ${it.c}/${it.n} correct`)] }));
+    if (lines.after) fb.append(h('details', { class: 'why' }, h('summary', {}, 'Show all diatonic chords'), h('p', {}, lines.after)));
+  }
+  else fb.append(...lines.map((l, i) => h('div', { class: i ? 'sub' : '' }, i === 0 ? (correct ? '✓ ' : '✗ ') : '', l)), h('div', { class: 'sub' }, `This item: ${it.c}/${it.n} correct`));
   nextBtn.style.display = '';
   if (correct && cfg.autoNext) setTimeout(() => nextBtn.click(), 1400);
 }
@@ -72,9 +80,11 @@ function nameQuestion(holder) {
   q = { pc, scale };
   holder.append(h('div', { class: 'card' },
     h('div', { class: 'prompt' }, 'Which scale is this?', h('small', {}, 'Blue key with the dot = tonic')),
-    kbh, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => playScale(pc, scale) }, '▶ Hear'), h('span', { class: 'spacer' }), h('button', { class: 'btn ghost', onclick: () => !answered && done(false, '—') }, 'Reveal'))));
+    kbh, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => playScale(pc, scale) }, '▶ Hear'), h('span', { class: 'spacer' }), h('button', { class: 'btn ghost', onclick: () => !answered && done(null) }, 'Reveal'))));
   const ans = h('div');
-  const card = h('div', { class: 'card' }, segmented([['tap', 'Tap'], ['type', 'Type']], cfg.answerMode, (v) => { cfg.answerMode = v; S.save(); draw(); }), ans, fb, h('div', { class: 'actions' }, nextBtn));
+  const fbCard = h('div', { class: 'card fb-card', style: { display: 'none' } }, fb, h('div', { class: 'actions' }, nextBtn));
+  const card = h('div', { class: 'card answer-card' }, segmented([['tap', 'Tap'], ['type', 'Type']], cfg.answerMode, (v) => { cfg.answerMode = v; S.save(); draw(); }), ans);
+  holder.append(fbCard);
   holder.append(card);
   let tSel, sSel;
   function draw() {
@@ -83,7 +93,7 @@ function nameQuestion(holder) {
       ans.append(answerInput({ placeholder: 'e.g. Eb dorian, A harmonic minor', onSubmit: (v) => {
         if (answered) return;
         const p = M.parseScaleAnswer(v); if (p.error) return toast(p.error === 'empty' ? 'Type a scale' : p.error);
-        judge(p.tonicPc, p.scale, `${M.prettyNote(p.tonicName)} ${M.SCALES[p.scale].name}`);
+        judge({ tonicPc: p.tonicPc, scale: p.scale });
       } }).el, h('div', { class: 'hint' }, 'Names: major/ionian, dorian, phrygian, lydian, mixolydian, aeolian/natural minor, locrian, harmonic minor, melodic minor, altered, lydian dominant, whole tone, half-whole, blues…'));
     } else {
       tSel = chooser(ROOT_BUTTONS, { cols: 6, small: true });
@@ -91,19 +101,16 @@ function nameQuestion(holder) {
       ans.append(h('div', { class: 'label' }, 'Tonic'), tSel.el, h('div', { class: 'label' }, 'Scale'), sSel.el,
         h('div', { class: 'actions' }, h('button', { class: 'btn primary block', onclick: () => {
           if (answered) return; if (tSel.value === null || sSel.value === null) return toast('Pick a tonic and a scale');
-          judge(tSel.value, sSel.value, `${ROOT_BUTTONS[tSel.value][1]} ${M.SCALES[sSel.value].name}`);
+          judge({ tonicPc: tSel.value, scale: sSel.value });
         } }, 'Check')));
     }
   }
-  function judge(tpc, sc, yours) {
-    const same = tpc === pc && (sc === scale || M.scalePcs(tpc, sc).join() === M.scalePcs(pc, scale).join());
-    done(same, yours);
-  }
-  function done(correct, yours) {
-    kbh.innerHTML = ''; kbh.append(scaleKb(pc, scale, true, correct ? 'good' : 'on'));
-    const names = M.scaleNoteNames(tonic, scale).map(M.prettyNote).join(' ');
-    finishCommon('scales', key, correct, answer, fb, nextBtn, [answer, names, correct ? null : 'You said: ' + yours].filter(Boolean));
-    if (!correct) playScale(pc, scale);
+  function judge(user) { done(user); }
+  function done(user) {
+    const ex = F.explainScaleName(pc, scale, user);
+    kbh.innerHTML = ''; kbh.append(scaleKb(pc, scale, true, ex.correct ? 'good' : 'on'));
+    finishCommon('scales', key, ex.correct, answer, fb, nextBtn, { explain: ex });
+    if (!ex.correct) playScale(pc, scale);
   }
   draw();
 }
@@ -145,17 +152,18 @@ function buildQuestion(holder) {
     h('div', { class: 'prompt' }, 'Tap the notes of ', h('span', { style: { color: 'var(--accent)' } }, title), h('small', {}, 'Any octave counts. Tap again to remove.')),
     kbh,
     h('div', { class: 'actions' },
-      h('button', { class: 'btn', onclick: () => { if (!answered) { sel.clear(); drawKb(false); } } }, 'Clear'),
-      h('button', { class: 'btn primary', onclick: () => {
+      h('button', { class: 'btn build-ctl', onclick: () => { if (!answered) { sel.clear(); drawKb(false); } } }, 'Clear'),
+      h('button', { class: 'btn primary build-ctl', onclick: () => {
         if (answered) return; if (!sel.size) return toast('Tap some keys first');
-        const correct = sel.size === target.size && [...sel].every((p) => target.has(p));
         answered = true; drawKb(true);
         const names = M.scaleNoteNames(tonic, scale).map(M.prettyNote).join(' ');
-        const missing = [...target].filter((p) => !sel.has(p)).length, extra = [...sel].filter((p) => !target.has(p)).length;
-        finishCommon('scales', key, correct, 'Build ' + title, fb, nextBtn, [title, names, correct ? null : `${missing} missing (yellow), ${extra} extra (red)`].filter(Boolean));
+        const ex = F.explainScaleBuild(pc, scale, sel);
+        finishCommon('scales', key, ex.correct, 'Build ' + title, fb, nextBtn, { explain: ex });
         playScale(pc, scale);
-      } }, 'Check')),
-    fb, h('div', { class: 'actions' }, nextBtn)));
+        document.querySelectorAll('.build-ctl').forEach((b) => (b.style.display = 'none'));
+      } }, 'Check'))));
+  const fbCard = h('div', { class: 'card fb-card', style: { display: 'none' } }, fb, h('div', { class: 'actions' }, nextBtn));
+  holder.append(fbCard);
 }
 
 // ---------- Degrees ----------
@@ -204,44 +212,48 @@ function degreeQuestion(holder) {
   const nextBtn = h('button', { class: 'btn primary', style: { display: 'none' }, onclick: () => { A.unlock(); next(); } }, 'Next →');
   holder.append(h('div', { class: 'card' }, h('div', { class: 'prompt' }, prompt, sub ? h('small', {}, sub) : null), kbh));
   const ans = h('div');
-  holder.append(h('div', { class: 'card' }, answerKind !== 'degree' ? segmented([['tap', 'Tap'], ['type', 'Type']], cfg.answerMode, (v) => { cfg.answerMode = v; S.save(); draw(); }) : null, ans, fb, h('div', { class: 'actions' }, nextBtn)));
+  const fbCard = h('div', { class: 'card fb-card', style: { display: 'none' } }, fb, h('div', { class: 'actions' }, nextBtn));
+  holder.append(fbCard, h('div', { class: 'card answer-card' }, answerKind !== 'degree' ? segmented([['tap', 'Tap'], ['type', 'Type']], cfg.answerMode, (v) => { cfg.answerMode = v; S.save(); draw(); }) : null, ans));
 
   function draw() {
     ans.innerHTML = '';
     if (answerKind === 'degree') {
-      const sel = chooser([1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]), { cols: 7, onchange: (v) => !answered && done(checkFn(v), M.ordinal(v)) });
+      const sel = chooser([1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]), { cols: 7, onchange: (v) => !answered && done(v) });
       ans.append(h('div', { class: 'label' }, 'Degree'), sel.el);
       return;
     }
     if (cfg.answerMode === 'type') {
       ans.append(answerInput({ placeholder: answerKind === 'chord' ? (seventh ? 'e.g. Fm7' : 'e.g. Fm') : 'e.g. Bb', onSubmit: (v) => {
         if (answered) return;
-        if (answerKind === 'chord') { const p = M.parseChordAnswer(v); if (p.error) return toast(p.error === 'empty' ? 'Type a chord' : p.error); done(checkFn(p), M.prettySymbol(p.symbol)); }
-        else { const p = M.parseKeyAnswer(v); if (!p) return toast('Type a note name like Bb or F#'); done(checkFn(p), M.prettyNote(p.name)); }
+        if (answerKind === 'chord') { const p = M.parseChordAnswer(v); if (p.error) return toast(p.error === 'empty' ? 'Type a chord' : p.error); done(p); }
+        else { const p = M.parseKeyAnswer(v); if (!p) return toast('Type a note name like Bb or F#'); done(p); }
       } }).el);
     } else {
-      const rSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, onchange: (v) => { if (answerKind === 'note' && !answered) done(checkFn({ pc: v }), ROOT_BUTTONS[v][1]); } });
+      const rSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, onchange: (v) => { if (answerKind === 'note' && !answered) done({ pc: v }); } });
       ans.append(h('div', { class: 'label' }, answerKind === 'chord' ? 'Root' : 'Note'), rSel.el);
       if (answerKind === 'chord') {
         const quals = seventh ? ['maj7', 'dom7', 'min7', 'm7b5', 'dim7', 'mMaj7', 'maj7s5'] : ['maj', 'min', 'dim', 'aug'];
         const qSel = chooser(quals.map((t) => [t, M.qualityLabel(t)]), { cols: 4, small: true });
         ans.append(h('div', { class: 'label' }, 'Quality'), qSel.el, h('div', { class: 'actions' }, h('button', { class: 'btn primary block', onclick: () => {
           if (answered) return; if (rSel.value === null || qSel.value === null) return toast('Pick a root and quality');
-          done(checkFn({ rootPc: rSel.value, type: qSel.value }), ROOT_BUTTONS[rSel.value][1] + M.qualityLabel(qSel.value).replace(/^maj$/, ''));
+          done({ rootPc: rSel.value, type: qSel.value });
         } }, 'Check')));
       }
     }
   }
-  function done(correct, yours) {
+  function done(user) {
     // show the parent scale with the degree's chord tones highlighted
+    const ex = F.explainDegree({ qt, parent, kname, k, d, seventh, ch, names }, user);
+    const correct = ex.correct;
     const tm = tonicMidi(k); const steps = M.SCALES[parent].steps;
     const marks = new Map();
     const scaleMidis = [...steps.map((s) => tm + s), tm + 12];
-    scaleMidis.forEach((m, i) => marks.set(m, { cls: i % 7 === d ? 'root' : 'on', label: M.prettyNote(names[i % 7]), dot: i === 0 }));
+    scaleMidis.forEach((m, i) => marks.set(m, { cls: i % 7 === d ? 'root' : 'on', label: M.prettyNote(names[i % 7]), sub: String((i % 7) + 1), dot: i === 0 }));
     const [lo, hi] = fitRange(scaleMidis, 14);
     kbh.innerHTML = ''; kbh.append(renderKeyboard({ lo, hi, marks, onKey: (m) => { A.unlock(); A.note(m, 0, 0.8); } }));
     const all = [0, 1, 2, 3, 4, 5, 6].map((i) => { const c = M.diatonicChord(kname, parent, i, seventh); return `${c.roman}: ${M.prettySymbol(c.symbol)}`; }).join(' · ');
-    finishCommon('scales', key, correct, `${qt} ${kLabel} deg ${d + 1}`, fb, nextBtn, [correctText, 'Diatonic chords in ' + kLabel + ': ' + all, correct ? null : 'You said: ' + yours].filter(Boolean));
+    ex.allChords = 'All diatonic chords in ' + kLabel + ': ' + all;
+    finishCommon('scales', key, correct, `${qt} ${kLabel} deg ${d + 1}`, fb, nextBtn, { explain: ex, after: ex.allChords });
     const cm = M.voiceChord(ch.rootPc, ch.type, 0, 48);
     A.chord(cm, { arpeggio: false });
   }

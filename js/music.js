@@ -209,7 +209,7 @@ function normalizeQuality(q) {
        .replace(/major/gi, 'maj').replace(/minor/gi, 'min').replace(/flat/gi, 'b').replace(/sharp/gi, '#');
   // Capital M not followed by a/A/i/I means major (CM7, CM9, CM)
   if (/^M(?![aAiI])/.test(s)) s = 'maj' + s.slice(1);
-  if (/^mM/.test(s)) s = 'mmaj' + s.slice(2);
+  if (/^mM(?![aAiI])/.test(s)) s = 'mmaj' + s.slice(2);
   s = s.toLowerCase().replace(/δ/g, 'Δ');
   s = s.replace(/^min(?=\d|b|#|maj|ma|\(|$)/, 'm').replace(/^mi(?=\d|b)/, 'm');
   return s;
@@ -235,7 +235,7 @@ const INV_WORDS = [
 export function parseChordAnswer(input) {
   if (!input || !input.trim()) return { error: 'empty' };
   let s = input.trim().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[−–—]/g, '-').replace(/∆/g, 'Δ').replace(/△/g, 'Δ');
-  let inversion = null;
+  let inversion = null, invWords = false;
   // inversion words (anywhere after root)
   const m0 = /^([A-Ga-g](?:\s*(?:flat|sharp))?(?:bb|##|b|#)?)(.*)$/i.exec(s);
   if (!m0) return { error: 'Could not find a root note (A–G).' };
@@ -243,7 +243,7 @@ export function parseChordAnswer(input) {
   // separate "C, 1st inversion" commas
   rest = rest.replace(/,/g, ' ');
   for (const [re, inv] of INV_WORDS) {
-    if (re.test(rest)) { inversion = inv; rest = rest.replace(re, ' '); break; }
+    if (re.test(rest)) { inversion = inv; invWords = true; rest = rest.replace(re, ' '); break; }
   }
   rest = rest.replace(/\binv(ersion)?\b/i, ' ').replace(/\bin\b/i, ' ');
   // slash bass (but not 6/9)
@@ -276,7 +276,7 @@ export function parseChordAnswer(input) {
   return {
     rootName: root.name, rootPc: root.pc, type, inversion: inv,
     bassName: bass ? bass.name : null, bassPc: bass ? bass.pc : pcs[Math.max(0, inv)] ?? root.pc,
-    inversionExplicit: inversion !== null || !!bass,
+    inversionExplicit: invWords || !!bass,
     symbol: chordSymbol(root.name, type, bass ? bass.name : null),
   };
 }

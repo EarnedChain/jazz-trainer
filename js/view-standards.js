@@ -3,6 +3,7 @@ import * as S from './srs.js';
 import { ClipPlayer, parseYouTubeUrl, parseTime, fmtTime, loadApi } from './yt.js';
 import { importFile, parseTextMelody, trimNotes } from './importers.js';
 import { displayTitle, normTitle, titleMatches } from './titles.js';
+import { explainBlock } from './ui.js';
 import { h, toast, openSheet, closeSheet, toggleRow, segmented, shuffle, rand, setStreak, answerInput } from './ui.js';
 
 const DEF = { pd: true, yt: true, mine: true, answer: 'mc', choices: 4, playChords: false, tempo: 1, skipFlagged: true };
@@ -148,21 +149,40 @@ function drawAnswer() {
   }
 }
 
+// "close" if the guessed title is a real title that's somewhat similar (shared word / small edit distance)
+function closeGuess(guess) {
+  if (!guess || /^\(skipped\)$/.test(guess)) return null;
+  const g = normTitle(guess);
+  const hit = data.titles.find((t) => normTitle(t) === g);
+  return hit || null;
+}
 function finish(correct, yours) {
   answered = true;
   ui.ans.querySelectorAll('.suggest ul').forEach((u) => (u.innerHTML = ''));
   S.answer('standards', q.id, correct, displayTitle(q.title));
   setStreak(S.load().quizzes.standards.streak);
   ui.fb.className = 'feedback show ' + (correct ? 'good' : 'bad'); setTimeout(() => ui.nextBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); ui.fb.innerHTML = '';
-  ui.fb.append(h('div', {}, correct ? '✓ ' : '✗ ', displayTitle(q.title)), h('div', { class: 'sub' }, q.meta));
-  if (!correct) ui.fb.append(h('div', { class: 'sub' }, 'You said: ' + yours));
-  const it = S.load().items[q.id]; ui.fb.append(h('div', { class: 'sub' }, `This tune: ${it.c}/${it.n} correct`));
+  const title = displayTitle(q.title);
+  const meta = [q.meta];
+  if (q.kind === 'synth' && q.snippet.composer && !q.meta.includes(q.snippet.composer)) meta.push(q.snippet.composer);
+  const ex = { correct, answer: title, parts: [], why: [] };
+  if (!correct) {
+    const g = closeGuess(yours);
+    ex.why.push(yours === '(skipped)' ? `It was ${title}${q.meta ? ' — ' + q.meta : ''}. Listen again and try to hum the first phrase.` : `You said ${g ? displayTitle(g) : yours}. It's ${title}${q.meta ? ': ' + q.meta : ''}.`);
+    if (g) {
+      const shared = displayTitle(g).toLowerCase().split(/\W+/).filter((w) => w.length > 2 && title.toLowerCase().split(/\W+/).includes(w));
+      if (shared.length) ex.why.push(`Both titles share “${shared[0]}”, but the melodies are different tunes.`);
+    }
+  } else if (q.meta && q.meta !== 'Your snippet') ex.why.push(q.meta);
+  ui.fb.append(...explainBlock(ex));
+  const it = S.load().items[q.id]; ui.fb.append(h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, `This tune: ${it.c}/${it.n} correct`));
   if (q.kind === 'yt') {
     ui.ytHost.classList.add('revealed');
     const c = q.clip;
     ui.fb.append(h('div', { class: 'sub' }, h('a', { href: `https://www.youtube.com/watch?v=${c.videoId}&t=${Math.floor(c.start || 0)}s`, target: '_blank', rel: 'noopener' }, 'Open on YouTube'), ` · clip ${fmtTime(c.start)}–${fmtTime(c.end)}`));
-    ui.fb.append(clipEditor(c, () => {}));
+    ui.fb.append(h('details', { class: 'why' }, h('summary', {}, 'Fix clip start/end or flag it'), clipEditor(c, () => {})));
   } else if (q.snippet.source) ui.fb.append(h('div', { class: 'sub' }, 'Source: ' + q.snippet.source));
+  ui.fb.append(h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn', onclick: () => playCurrent() }, '▶ Listen again')));
   ui.nextBtn.style.display = '';
 }
 
