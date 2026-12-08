@@ -1,0 +1,101 @@
+// Headless smoke test: node tests/browser-smoke.mjs [baseUrl]
+// Needs puppeteer-core (npm i puppeteer-core) and Chrome at /usr/bin/google-chrome.
+import puppeteer from 'puppeteer-core';
+const BASE = process.argv[2] || 'http://localhost:8765/';
+const SHOTS = process.env.SHOTS || '/workspace/jazz-trainer-shots';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+let failures = 0;
+const results = [];
+for (const [w, hgt] of [[390, 844], [430, 932]]) {
+  const page = await browser.newPage();
+  await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
+  await page.setViewport({ width: w, height: hgt, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text() + ' @' + (m.location()?.url || '')); });
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('requestfailed', (r) => { if (r.url().startsWith(BASE)) errors.push('requestfailed: ' + r.url()); });
+  page.on('response', (r) => { if (r.url().startsWith(BASE) && r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); });
+  const tag = `${w}x${hgt}`;
+  const shot = async (name) => { await sleep(350); await page.screenshot({ path: `${SHOTS}/${tag}-${name}.png` }); };
+  const tap = async (sel) => { const el = await page.waitForSelector(sel, { timeout: 5000 }); await el.tap(); await sleep(150); };
+  const clickText = async (sel, text) => {
+    const ok = await page.evaluate((sel, text) => { const el = [...document.querySelectorAll(sel)].find((e) => e.textContent.trim() === text); if (el) { el.click(); return true; } return false; }, sel, text);
+    if (!ok) throw new Error(`no ${sel} with text ${text}`); await sleep(150);
+  };
+  try {
+    await page.goto(BASE + '#chords', { waitUntil: 'networkidle0' });
+    await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'networkidle0' });
+    // --- chords, tap mode
+    await page.waitForSelector('svg.kb');
+    const nKeys = await page.$$eval('svg.kb .key.on', (x) => x.length);
+    if (nKeys < 3) throw new Error('chord should highlight >=3 keys, got ' + nKeys);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    if (overflow) throw new Error('horizontal page overflow');
+    await shot('1-chords-question');
+    // answer: pick C, maj7, Root, Check
+    await clickText('.chip', 'C'); await clickText('.chip', 'maj7'); await clickText('.chip', 'Root'); await clickText('.btn', 'Check');
+    await page.waitForSelector('.feedback.show');
+    await shot('2-chords-feedback');
+    // tap targets >= 44px
+    const small = await page.$$eval('button', (bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.textContent.trim()).slice(0, 5));
+    if (small.length) throw new Error('small tap targets: ' + small.join(','));
+    // type mode
+    await clickText('.btn', 'Next →');
+    await clickText('.seg button', 'Type');
+    await page.type('.answer-input input', 'Cmaj7/E');
+    await clickText('.btn', 'Check');
+    await page.waitForSelector('.feedback.show');
+    await shot('3-chords-typed');
+    // settings sheet
+    await tap('#settingsBtn'); await page.waitForSelector('dialog[open]'); await shot('4-chord-settings');
+    await tap('#sheetClose');
+    // --- scales
+    await tap('#tabbar button[data-tab=scales]'); await sleep(200);
+    await page.waitForSelector('.prompt');
+    await shot('5-degrees');
+    const qtext = await page.$eval('.prompt', (e) => e.textContent);
+    // answer: tap first chip in each answer grid, then Check if present
+    await page.evaluate(() => { const cards = document.querySelectorAll('#view .card'); const ans = cards[cards.length - 1]; ans.querySelectorAll('.grid').forEach((g) => g.querySelector('.chip').click()); const c = [...ans.querySelectorAll('.btn.primary.block')].find((x) => x.textContent === 'Check'); c && c.click(); });
+    await page.waitForSelector('.feedback.show', { timeout: 3000 });
+    await shot('6-degrees-feedback');
+    await clickText('.seg button', 'Name it'); await page.waitForSelector('svg.kb'); await shot('7-scale-name');
+    await clickText('.seg button', 'Build it'); await page.waitForSelector('svg.kb');
+    for (const i of [0, 2, 4, 5]) { const keys = await page.$$('svg.kb .key'); await keys[i].tap(); await sleep(120); }
+    await shot('8-scale-build');
+    // --- standards (force PD synth only first)
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('jazzTrainer.v1')); s.settings.standards = { pd: true, yt: false, mine: true, answer: 'mc', choices: 4, playChords: true, tempo: 1, skipFlagged: true }; localStorage.setItem('jazzTrainer.v1', JSON.stringify(s)); });
+    await page.goto(BASE + '#standards', { waitUntil: 'networkidle0' }); await page.reload({ waitUntil: 'networkidle0' });
+    await page.waitForSelector('.mc button');
+    await tap('.btn.primary.big'); await sleep(600);
+    await shot('9-standards-pd');
+    await (await page.$$('.mc button'))[0].tap(); await page.waitForSelector('.feedback.show'); await shot('10-standards-pd-answer');
+    // YouTube mode
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('jazzTrainer.v1')); s.settings.standards.pd = false; s.settings.standards.yt = true; s.settings.standards.answer = 'type'; localStorage.setItem('jazzTrainer.v1', JSON.stringify(s)); });
+    await page.reload({ waitUntil: 'networkidle2' });
+    await page.waitForSelector('.player', { visible: true }); await sleep(2500);
+    await page.type('.answer-input input', 'autu'); await sleep(200);
+    await shot('11-standards-yt-type');
+    const sugg = await page.$$eval('.suggest li', (x) => x.map((e) => e.textContent));
+    if (!sugg.some((s) => /Autumn Leaves/.test(s))) throw new Error('autocomplete missing Autumn Leaves: ' + sugg.join('|'));
+    await clickText('.btn', 'Check'); await page.waitForSelector('.feedback.show'); await sleep(800); await shot('12-standards-yt-answer');
+    const iframe = await page.$('.player iframe');
+    results.push(`${tag}: youtube iframe ${iframe ? 'created' : 'MISSING'}`);
+    await page.evaluate(() => [...document.querySelectorAll('.btn.block')].find((b) => /Clips/.test(b.textContent)).click()); await page.waitForSelector('dialog[open]'); await shot('13-library'); await tap('#sheetClose');
+    // --- stats
+    await tap('#tabbar button[data-tab=stats]'); await page.waitForSelector('.tiles'); await shot('14-progress');
+    const ans = await page.evaluate(() => JSON.parse(localStorage.getItem('jazzTrainer.v1')).quizzes);
+    results.push(`${tag}: recorded answers ${JSON.stringify(ans)}`);
+    // SW registered?
+    const sw = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
+    results.push(`${tag}: service workers registered: ${sw}; question sample: ${qtext}`);
+  } catch (e) { failures++; results.push(`${tag}: FAIL ${e.message}`); await page.screenshot({ path: `${SHOTS}/${tag}-error.png` }); }
+  const relevant = errors.filter((e) => !/youtube|googlevideo|doubleclick|ytimg|google\.com|gstatic/i.test(e));
+  results.push(`${tag}: console/page errors (app): ${relevant.length ? relevant.join(' || ') : 'none'}; third-party (YouTube) messages: ${errors.length - relevant.length}`);
+  if (relevant.length) failures++;
+  await page.close();
+}
+await browser.close();
+console.log(results.join('\n'));
+process.exit(failures ? 1 : 0);
