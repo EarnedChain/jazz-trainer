@@ -10,9 +10,9 @@ A personal, phone-first practice app for jazz piano, like Tenuto plus a few thin
   * *Degrees*: "What is the ii chord in E♭ major?" (Fm7), "Gm7 is the ii of which major key?" (F), "What is the 6th degree of D♭ major?" (B♭), "In A♭ major, F is which degree?" (6). Works in major, natural, harmonic and melodic minor, with triads or 7th chords.
   * Scales covered: major, the 7 modes, harmonic and melodic minor, lydian dominant, altered, pentatonics, blues, whole tone, both diminished scales.
 * **Standards by ear**: hear the start of the head, then pick from multiple choice or type the title (autocomplete over the 1,460 titles in the iReal Pro *Jazz 1460* playlist).
-  * **Public-domain melodies**: 22 tunes published in 1930 or earlier, played by a built-in piano synth with optional chords underneath.
-  * **YouTube clips** of classic recordings (76 bundled) for copyrighted tunes. They play through the official embedded player with the video covered until you answer. You can fix the start/end of any clip, flag bad ones, and add your own (paste a URL, set start/end).
-  * **My snippets**: import a MIDI or MusicXML (`.mid`, `.musicxml`, `.xml`, `.mxl`) file, or type notes, e.g. `E4:1 F#4:1 G4:1 E4:1 | D4/h.`.
+  * **YouTube clips (default, 193 bundled)** of classic recordings. They play through the official embedded player with the video covered until you answer. Choices are picked to be similar in style, era and key family to the answer. You can fix the start/end of any clip, flag bad ones, and add your own (paste a URL, set start/end).
+  * **Head start times**: each clip's start was found by aligning the recording's audio against the tune's lead-sheet melody (chroma + dynamic time warping, cross-checked with a rigid sliding match; the lead sheets are only used offline for analysis and are not bundled). `startConfidence` is `verified` (98: both methods agree with a strong, unambiguous score), `probable` (weaker match) or `unconfirmed` (kept, with a "review" badge). This is automatic, not human-checked.
+  * **Optional (off by default, Settings)**: the 22 public-domain synth melodies and "My snippets" (import a MIDI or MusicXML file, or type notes, e.g. `E4:1 F#4:1 G4:1 E4:1 | D4/h.`).
 * **Spaced repetition**: every item has its own record. Missed items come back sooner (Leitner boxes plus weighted random picks). There are streaks, a 14-day chart and a "needs work" list. Everything is stored in `localStorage` and can be exported/imported as JSON.
 * **PWA**: add it to your iPhone home screen and it works offline (YouTube clips still need internet).
 
@@ -71,7 +71,7 @@ js/yt.js              YouTube IFrame API wrapper (start/end window, gesture-safe
 js/view-*.js          the four screens
 data/jazz1460.json    1,460 titles (title, composer, style, key) from the iReal Pro "Jazz 1460" playlist
 data/standards-pd.json  public-domain melody snippets (notes + chords)
-data/clips.json       YouTube clips (title, videoId, start, end, artist, recording, needsReview)
+data/clips.json       YouTube clips (title, videoId, start, end, artist, recording, verified, startConfidence, needsReview)
 tests/                unit tests and browser smoke test
 ```
 

@@ -3,16 +3,18 @@ import * as S from './srs.js';
 import { ClipPlayer, parseYouTubeUrl, parseTime, fmtTime, loadApi } from './yt.js';
 import { importFile, parseTextMelody, trimNotes } from './importers.js';
 import { displayTitle, normTitle, titleMatches } from './titles.js';
+import { pickDistractors } from './distractors.js';
 import { explainBlock } from './ui.js';
 import { h, toast, openSheet, closeSheet, toggleRow, segmented, shuffle, rand, setStreak, answerInput } from './ui.js';
 
-const DEF = { pd: true, yt: true, mine: true, answer: 'mc', choices: 4, playChords: false, tempo: 1, skipFlagged: true };
+const DEF = { pd: false, yt: true, mine: false, answer: 'mc', choices: 4, playChords: false, tempo: 1, skipFlagged: true, similar: true };
 let cfg, root, data = null, q = null, answered = false, player = null, ui = {};
 
 async function loadData() {
   if (data) return data;
   const [list, pd, clips] = await Promise.all(['data/jazz1460.json', 'data/standards-pd.json', 'data/clips.json'].map((u) => fetch(u).then((r) => r.json())));
-  data = { list, pd, clips, titles: [...new Set(list.map((x) => displayTitle(x.t)))].sort((a, b) => a.localeCompare(b)) };
+  const byNorm = new Map(); for (const x of list) if (!byNorm.has(normTitle(x.t))) byNorm.set(normTitle(x.t), x);
+  data = { list, pd, clips, byNorm, titles: [...new Set(list.map((x) => displayTitle(x.t)))].sort((a, b) => a.localeCompare(b)) };
   return data;
 }
 
@@ -33,6 +35,8 @@ function pool() {
 
 export async function mount(el) {
   cfg = S.getSettings('standards', DEF); root = el;
+  // v2: the Standards quiz is YouTube-recording clips by default; synth melodies / own snippets are opt-in
+  if (cfg.v !== 2) { cfg.pd = false; cfg.mine = false; cfg.yt = true; cfg.v = 2; S.save(); }
   root.innerHTML = ''; root.append(h('div', { class: 'card muted' }, 'Loading tunes…'));
   try { await loadData(); } catch (e) { root.innerHTML = ''; root.append(h('div', { class: 'card' }, 'Could not load tune data: ' + e.message)); return; }
   build(); next();
@@ -57,7 +61,7 @@ function build() {
   root.append(h('div', { class: 'card' }, ui.mode, ui.ans, ui.fb, h('div', { class: 'actions' }, ui.nextBtn)));
   root.append(h('div', { class: 'row', style: { marginBottom: '12px' } },
     h('button', { class: 'btn block', style: { flex: 1 }, onclick: openLibrary }, '📚 Clips & my snippets')));
-  root.append(h('p', { class: 'small muted' }, `${data.titles.length.toLocaleString()} titles from the iReal Pro Jazz 1460 list are used for answers. Bundled melodies are public-domain tunes (published 1930 or earlier); other tunes play short clips from YouTube.`));
+  root.append(h('p', { class: 'small muted' }, `${data.titles.length.toLocaleString()} titles from the iReal Pro Jazz 1460 list are used for answers. Each question plays a short clip of a real recording from YouTube. Piano-synth melodies and your own imported snippets are optional (Settings).`));
 }
 
 function next() {
@@ -71,7 +75,7 @@ function next() {
   ui.prompt.innerHTML = ''; ui.prompt.append('Name that tune', h('small', {}, q.kind === 'yt' ? 'Recording clip — the head, ~15 s' : 'Melody played by the piano synth (start of the head)'));
   ui.meta.innerHTML = '';
   ui.meta.append(h('span', { class: 'badge' }, q.kind === 'yt' ? 'YouTube clip' : q.id.startsWith('us:') ? 'Your snippet' : 'Public domain melody'));
-  if (q.kind === 'yt' && q.clip.needsReview && !q.clip.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, 'timestamp unverified'));
+  if (q.kind === 'yt' && q.clip.needsReview && !q.clip.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, (q.clip.startConfidence === 'probable' ? 'start probable' : 'start unverified')));
   const it = S.load().items[q.id]; if (it && it.n) ui.meta.append(h('span', {}, `seen ${it.n}× · ${Math.round((100 * it.c) / it.n)}%`));
   ui.ytHost.classList.remove('revealed');
   ui.ytHost.style.display = q.kind === 'yt' ? '' : 'none';
@@ -116,12 +120,7 @@ function drawAnswer() {
   ui.ans.innerHTML = '';
   if (cfg.answer === 'mc') {
     const n = Math.max(2, Math.min(6, cfg.choices || 4));
-    const used = new Set([normTitle(q.title)]); const opts = [q.title];
-    // one distractor from the playable pool (harder), the rest from the Jazz 1460 list
-    const p = shuffle(pool().map((x) => x.title));
-    for (const t of p) { if (opts.length >= 2) break; if (!used.has(normTitle(t))) { used.add(normTitle(t)); opts.push(t); } }
-    let guard = 0;
-    while (opts.length < n && guard++ < 200) { const t = rand(data.titles); if (!used.has(normTitle(t))) { used.add(normTitle(t)); opts.push(t); } }
+    const opts = [q.title, ...pickDistractors(data.list, q.title, pool().map((x) => x.title), n - 1, { similar: cfg.similar !== false })];
     const box = h('div', { class: 'mc' });
     for (const t of shuffle(opts)) {
       const b = h('button', { type: 'button' }, displayTitle(t));
@@ -249,7 +248,7 @@ function clipList() {
     }
     ul.append(li);
   }
-  return h('div', {}, h('p', { class: 'small muted' }, `${clips.length} clips · ${review} with unverified start times (marked “review”). Open one to fix its start/end — your edits are saved on this device and included in progress export.`), ul);
+  return h('div', {}, h('p', { class: 'small muted' }, `${clips.length} clips · ${review} with start times not fully confirmed (marked “review”: “probable” = lead-sheet match found but weaker, otherwise unconfirmed). Open one to fix its start/end — your edits are saved on this device and included in progress export.`), ul);
 }
 function editTimesRow(c) {
   const st = h('input', { type: 'text', value: fmtTime(c.start), inputmode: 'numeric' }), en = h('input', { type: 'text', value: fmtTime(c.end), inputmode: 'numeric' });
@@ -335,9 +334,11 @@ export function openSettings() {
   const sv = () => S.save();
   const body = h('div', {},
     h('div', { class: 'label' }, 'Sources'),
-    toggleRow('Public-domain melodies (piano synth)', cfg.pd, (v) => { cfg.pd = v; sv(); }, `${data ? data.pd.length : ''} tunes published ≤1930`),
-    toggleRow('YouTube recording clips', cfg.yt, (v) => { cfg.yt = v; sv(); }, 'Needs internet'),
-    toggleRow('My snippets', cfg.mine, (v) => { cfg.mine = v; sv(); }),
+    toggleRow('YouTube recording clips', cfg.yt, (v) => { cfg.yt = v; sv(); }, `${data ? allClips().filter((c) => !c.broken).length : ''} clips · needs internet`),
+    toggleRow('Similar-sounding wrong answers', cfg.similar !== false, (v) => { cfg.similar = v; sv(); }, 'Same style, composer or key — harder'),
+    h('div', { class: 'label' }, 'Optional extras (off by default)'),
+    toggleRow('Piano-synth melodies', cfg.pd, (v) => { cfg.pd = v; sv(); }, `${data ? data.pd.length : ''} public-domain tunes · hard to recognize`),
+    toggleRow('My imported snippets', cfg.mine, (v) => { cfg.mine = v; sv(); }, 'MIDI / typed notes you saved'),
     toggleRow('Skip flagged clips', cfg.skipFlagged, (v) => { cfg.skipFlagged = v; sv(); }),
     h('div', { class: 'label' }, 'Synth playback'),
     toggleRow('Play chords under the melody', cfg.playChords, (v) => { cfg.playChords = v; sv(); }),

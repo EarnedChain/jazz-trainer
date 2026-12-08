@@ -6,6 +6,9 @@ import * as SRS from '../js/srs.js';
 import { titleMatches, displayTitle } from '../js/titles.js';
 import { parseYouTubeUrl, parseTime } from '../js/yt.js';
 import * as F from '../js/feedback.js';
+import { pickDistractors } from '../js/distractors.js';
+import { normTitle } from '../js/titles.js';
+import fs from 'node:fs';
 
 let pass = 0, fail = 0;
 function eq(a, b, msg) {
@@ -234,6 +237,49 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   const b = F.explainScaleBuild(3, 'dorian', new Set([3, 5, 6, 8, 10, 0, 2]));
   eq(b.missing.map((x) => x.name), ['Db'], 'missing Db');
   eq(b.extra.map((x) => x.name), ['D'], 'extra D');
+}
+
+// ---- Standards quiz: distractors and clip data
+{
+  const list = JSON.parse(fs.readFileSync(new URL('../data/jazz1460.json', import.meta.url)));
+  const clips = JSON.parse(fs.readFileSync(new URL('../data/clips.json', import.meta.url)));
+  const pd = JSON.parse(fs.readFileSync(new URL('../data/standards-pd.json', import.meta.url)));
+  const pool = clips.map((c) => c.title);
+  for (const t of ['Autumn Leaves', 'Blue Bossa', 'Donna Lee', 'Misty', "Ain't Misbehavin'"]) {
+    for (let i = 0; i < 20; i++) {
+      const d = pickDistractors(list, t, pool, 3);
+      eq(d.length, 3, 'three distractors for ' + t);
+      ok(new Set(d.map(normTitle)).size === 3, 'distractors unique');
+      ok(!d.some((x) => normTitle(x) === normTitle(t)), 'distractor is never the answer: ' + t);
+      ok(d.some((x) => pool.some((p) => normTitle(p) === normTitle(x))), 'at least one distractor comes from the clip pool: ' + t + ' ' + d);
+    }
+  }
+  // similar style: a bossa is mostly offered other latin/bossa tunes; a ballad other ballads
+  const style = (t) => (list.find((x) => normTitle(x.t) === normTitle(t)) || {}).s;
+  let latin = 0, tot = 0;
+  for (let i = 0; i < 30; i++) for (const t of pickDistractors(list, 'Blue Bossa', pool, 3)) { tot++; if (['Bossa Nova', 'Latin', 'Samba', 'Latin-Swing'].includes(style(t))) latin++; }
+  ok(latin / tot > 0.5, `Blue Bossa distractors are mostly latin/bossa: ${latin}/${tot}`);
+  let slow = 0; tot = 0;
+  for (let i = 0; i < 30; i++) for (const t of pickDistractors(list, 'Misty', pool, 3)) { tot++; if (['Ballad', 'Slow Swing'].includes(style(t))) slow++; }
+  ok(slow / tot > 0.5, `Misty distractors are mostly ballads: ${slow}/${tot}`);
+  // not trivially similar when "similar" is off: still never the answer, still unique
+  const d0 = pickDistractors(list, 'Autumn Leaves', pool, 3, { similar: false });
+  eq(new Set(d0.map(normTitle)).size, 3, 'non-similar distractors unique');
+  // clip data integrity
+  const ids = new Set(); const titles = new Set();
+  for (const c of clips) {
+    ok(/^[\w-]{11}$/.test(c.videoId), 'valid video id: ' + c.title);
+    ok(c.start >= 0 && c.end - c.start >= 10 && c.end - c.start <= 30, `clip length 10–30 s: ${c.title} ${c.start}-${c.end}`);
+    ok(!c.duration || c.end <= c.duration, 'clip ends inside the video: ' + c.title);
+    ok(c.title && c.artist, 'title and artist: ' + c.title);
+    ok(!ids.has(c.videoId), 'unique video id: ' + c.title); ids.add(c.videoId);
+    ok(!titles.has(normTitle(c.title)), 'one clip per tune: ' + c.title); titles.add(normTitle(c.title));
+    ok(typeof c.needsReview === 'boolean', 'needsReview flag: ' + c.title);
+    if (c.verified) ok(!c.needsReview, 'verified clips are not marked for review: ' + c.title);
+  }
+  ok(clips.length >= 110, 'at least 110 clips, have ' + clips.length);
+  // every previously synth-only public-domain tune now has a recording clip
+  for (const s of pd) ok(titles.has(normTitle(s.title)), 'public-domain tune has a YouTube clip: ' + s.title);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
