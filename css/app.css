@@ -195,3 +195,17 @@ details.why p { margin: 4px 0 0; line-height: 1.4; }
 /* keep Next reachable right above the tab bar */
 .fb-card .actions { position: sticky; bottom: calc(var(--tabh) + var(--sab) + 8px); z-index: 5; padding: 6px 0 2px; background: linear-gradient(to bottom, transparent, var(--bg) 30%); }
 .fb-card .actions .btn { box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+
+/* learning pool */
+.pool-card { padding-bottom: 12px; }
+.pool-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pool-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pstat { font-size: 13px; font-weight: 650; padding: 4px 9px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); }
+.pstat.good { border-color: color-mix(in srgb, var(--good) 60%, transparent); }
+.pool-bar { display: flex; height: 8px; border-radius: 4px; background: var(--card2); overflow: hidden; margin-top: 10px; }
+.pool-bar i { display: block; height: 100%; transition: width .3s; }
+.pool-bar i.l { background: var(--good); } .pool-bar i.p { background: var(--accent); }
+.intro-title { display: block; font-size: 24px; font-weight: 800; line-height: 1.2; margin-top: 2px; color: var(--text); border-bottom: 3px solid var(--accent); padding-bottom: 2px; width: fit-content; }
+.celebrate { margin-top: 8px; padding: 9px 11px; border-radius: 10px; font-weight: 700; font-size: 14px; background: color-mix(in srgb, var(--accent) 18%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); animation: pop .5s ease-out; }
+@keyframes pop { 0% { transform: scale(.94); opacity: 0; } 60% { transform: scale(1.03); } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .celebrate { animation: none; } .pool-bar i { transition: none; } }

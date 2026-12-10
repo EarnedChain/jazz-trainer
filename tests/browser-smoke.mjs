@@ -65,7 +65,7 @@ for (const [w, hgt] of [[390, 844], [430, 932]]) {
     for (const i of [0, 2, 4, 5]) { const keys = await page.$$('svg.kb .key'); await keys[i].tap(); await sleep(120); }
     await shot('8-scale-build');
     // --- standards (force PD synth only first)
-    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('jazzTrainer.v1')); s.settings.standards = { pd: true, yt: false, mine: true, answer: 'mc', choices: 4, playChords: true, tempo: 1, skipFlagged: true }; localStorage.setItem('jazzTrainer.v1', JSON.stringify(s)); });
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('jazzTrainer.v1')); s.settings.standards = { v: 3, mode: 'full', pd: true, yt: false, mine: true, answer: 'mc', choices: 4, playChords: true, tempo: 1, skipFlagged: true }; localStorage.setItem('jazzTrainer.v1', JSON.stringify(s)); });
     await page.goto(BASE + '#standards', { waitUntil: 'networkidle0' }); await page.reload({ waitUntil: 'networkidle0' });
     await page.waitForSelector('.mc button');
     await tap('.btn.primary.big'); await sleep(600);
@@ -81,7 +81,48 @@ for (const [w, hgt] of [[390, 844], [430, 932]]) {
     if (!sugg.some((s) => /Autumn Leaves/.test(s))) throw new Error('autocomplete missing Autumn Leaves: ' + sugg.join('|'));
     await clickText('.btn', 'Check'); await page.waitForSelector('.feedback.show'); await sleep(800); await shot('12-standards-yt-answer');
     const iframe = await page.$('.player iframe');
-    results.push(`${tag}: youtube iframe ${iframe ? 'created' : 'MISSING'}`);
+    results.push(`${tag}: full-mode youtube iframe ${iframe ? 'created' : 'MISSING'}`);
+    // --- learning pool (the default mode)
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('jazzTrainer.v1')); s.settings.standards = { yt: true, answer: 'mc' }; delete s.pool; localStorage.setItem('jazzTrainer.v1', JSON.stringify(s)); }); // old settings (no v/mode) must migrate to the pool
+    await page.reload({ waitUntil: 'networkidle2' });
+    await page.waitForSelector('.pool-card', { timeout: 5000 });
+    const intro = await page.$eval('.prompt', (e) => e.textContent);
+    if (!/New tune:/.test(intro)) throw new Error('first card should introduce a tune, got: ' + intro);
+    await shot('15-pool-intro');
+    const names = await page.$$eval('.pool-card .pstat', (x) => x.map((e) => e.textContent));
+    results.push(`${tag}: pool panel: ${names.join(' | ')} | ${await page.$eval('.pool-head', (e) => e.textContent)}`);
+    for (let i = 0; i < 3; i++) { await clickText('.btn', 'Got it ✓'); }
+    await page.waitForFunction(() => /Name that tune|New tune:/.test(document.querySelector('.prompt').textContent));
+    // introduce until a quiz card shows
+    for (let i = 0; i < 6 && /New tune:/.test(await page.$eval('.prompt', (e) => e.textContent)); i++) await clickText('.btn', 'Got it ✓');
+    await page.waitForSelector('.answer-input input');
+    const typeSeg = await page.$eval('.seg button.on', (e) => e.textContent);
+    await page.type('.answer-input input', 'blu'); await sleep(200);
+    const poolSugg = await page.$$eval('.suggest li', (x) => x.map((e) => e.textContent));
+    if (poolSugg.length > 4 || poolSugg.some((t) => /Blues Walk|Blue Skies|Blue Train|Blue Moon/.test(t))) throw new Error('pool autocomplete leaked other tunes: ' + poolSugg.join('|'));
+    await shot('16-pool-quiz-typing');
+    await page.evaluate(() => { const i = document.querySelector('.answer-input input'); i.value = ''; });
+    await clickText('.btn', 'I don’t know'); await page.waitForSelector('.feedback.show.bad');
+    await sleep(500); await shot('17-pool-miss');
+    const fbText = await page.$eval('.feedback', (e) => e.textContent);
+    if (!/Mastery/.test(fbText) || !/come back/.test(fbText)) throw new Error('miss feedback should explain mastery + retry: ' + fbText);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) throw new Error('pool view overflows horizontally');
+    const small2 = await page.$$eval('button', (bs) => bs.filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.textContent.trim()).slice(0, 5));
+    if (small2.length) throw new Error('small tap targets in pool view: ' + small2.join(','));
+    await clickText('.btn', 'Next tune →'); await sleep(300);
+    await clickText('.btn', '📋 Pool & hear tunes'); await page.waitForSelector('dialog[open] .list'); await shot('18-pool-list');
+    const rows = await page.$$eval('dialog[open] .list li', (x) => x.length);
+    const listText = await page.$eval('dialog[open] .list', (e) => e.textContent);
+    const m = /(\d+) more coming up/.exec(listText);
+    if (rows + (m ? +m[1] : 0) - (m ? 1 : 0) < 15) throw new Error('pool list should account for 15 tunes: ' + listText);
+    await tap('#sheetClose');
+    await clickText('.btn', '＋ Add a tune'); await sleep(200);
+    const total = await page.$eval('.pool-head', (e) => e.textContent);
+    if (!/16 tunes/.test(total)) throw new Error('add-a-tune should make 16, panel says: ' + total);
+    await tap('#settingsBtn'); await page.waitForSelector('dialog[open]'); await shot('19-standards-settings'); await tap('#sheetClose'); await sleep(300);
+    const mig = await page.evaluate(() => JSON.parse(localStorage.getItem('jazzTrainer.v1')).settings.standards);
+    if (mig.mode !== 'pool' || mig.v !== 3) throw new Error('old settings should migrate to pool mode: ' + JSON.stringify(mig));
+    results.push(`${tag}: pool mode OK (answer mode ${typeSeg}, suggestions for "blu": ${poolSugg.join(', ')})`);
     await page.evaluate(() => [...document.querySelectorAll('.btn.block')].find((b) => /Clips/.test(b.textContent)).click()); await page.waitForSelector('dialog[open]'); await shot('13-library'); await tap('#sheetClose');
     // --- stats
     await tap('#tabbar button[data-tab=stats]'); await page.waitForSelector('.tiles'); await shot('14-progress');

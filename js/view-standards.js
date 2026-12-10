@@ -4,10 +4,11 @@ import { ClipPlayer, parseYouTubeUrl, parseTime, fmtTime, loadApi } from './yt.j
 import { importFile, parseTextMelody, trimNotes } from './importers.js';
 import { displayTitle, normTitle, titleMatches } from './titles.js';
 import { pickDistractors } from './distractors.js';
+import * as P from './pool.js';
 import { explainBlock } from './ui.js';
 import { h, toast, openSheet, closeSheet, toggleRow, segmented, shuffle, rand, setStreak, answerInput } from './ui.js';
 
-const DEF = { pd: false, yt: true, mine: false, answer: 'mc', choices: 4, playChords: false, tempo: 1, skipFlagged: true, similar: true };
+const DEF = { pd: false, yt: true, mine: false, answer: 'type', choices: 4, playChords: false, tempo: 1, skipFlagged: true, similar: true, mode: 'pool', startSize: 15 };
 let cfg, root, data = null, q = null, answered = false, player = null, ui = {};
 
 async function loadData() {
@@ -36,10 +37,12 @@ function pool() {
 export async function mount(el) {
   cfg = S.getSettings('standards', DEF); root = el;
   // v2: the Standards quiz is YouTube-recording clips by default; synth melodies / own snippets are opt-in
-  if (cfg.v !== 2) { cfg.pd = false; cfg.mine = false; cfg.yt = true; cfg.v = 2; S.save(); }
+  if (!(cfg.v >= 2)) { cfg.pd = false; cfg.mine = false; cfg.yt = true; cfg.v = 2; S.save(); }
+  // v3: the growing "Learning pool" is the default (typed answers); the old full-list quiz stays available as "Full 1,460"
+  if (cfg.v < 3) { cfg.mode = 'pool'; cfg.answer = 'type'; cfg.v = 3; S.save(); }
   root.innerHTML = ''; root.append(h('div', { class: 'card muted' }, 'Loading tunes…'));
   try { await loadData(); } catch (e) { root.innerHTML = ''; root.append(h('div', { class: 'card' }, 'Could not load tune data: ' + e.message)); return; }
-  build(); next();
+  build(); next(false);
 }
 export function unmount() { player && player.destroy(); player = null; A.stopAll(); }
 
@@ -51,20 +54,31 @@ function build() {
   ui.progress = h('div', { style: { height: '6px', borderRadius: '3px', background: 'var(--card2)', overflow: 'hidden', margin: '12px 0' } }, h('div', { style: { height: '100%', width: '0%', background: 'var(--accent)', transition: 'width .2s linear' } }));
   ui.synthBox = h('div', {}, h('div', { class: 'synth-viz', style: { justifyContent: 'center', alignItems: 'center', fontSize: '42px' } }, '🎹'), ui.progress);
   ui.playBtn = h('button', { class: 'btn primary big', style: { flex: 2 }, onclick: () => playCurrent() }, '▶ Play');
+  ui.modeSwitch = segmented([['pool', 'Learning pool'], ['full', 'Full 1,460']], cfg.mode, (v) => { cfg.mode = v; S.save(); build(); next(false); });
+  ui.poolCard = cfg.mode === 'pool' ? h('div', { class: 'card pool-card' }) : null;
+  root.append(ui.modeSwitch); if (ui.poolCard) root.append(ui.poolCard);
   ui.stopBtn = h('button', { class: 'btn big', style: { flex: 1 }, onclick: () => { A.stopAll(); player && player.pause(); } }, '■');
   ui.meta = h('div', { class: 'row small muted', style: { marginTop: '8px' } });
-  root.append(h('div', { class: 'card' }, ui.prompt, ui.ytHost, ui.synthBox, h('div', { class: 'row nowrap' }, ui.playBtn, ui.stopBtn), ui.meta));
+  ui.playRow = h('div', { class: 'row nowrap' }, ui.playBtn, ui.stopBtn);
+  root.append(h('div', { class: 'card' }, ui.prompt, ui.ytHost, ui.synthBox, ui.playRow, ui.meta));
   ui.ans = h('div');
   ui.fb = h('div', { class: 'feedback' });
-  ui.nextBtn = h('button', { class: 'btn primary', style: { display: 'none' }, onclick: () => { next(); } }, 'Next tune →');
-  ui.mode = segmented([['mc', 'Multiple choice'], ['type', 'Type title']], cfg.answer, (v) => { cfg.answer = v; S.save(); if (!answered) drawAnswer(); });
-  root.append(h('div', { class: 'card' }, ui.mode, ui.ans, ui.fb, h('div', { class: 'actions' }, ui.nextBtn)));
+  ui.nextBtn = h('button', { class: 'btn primary', style: { display: 'none' }, onclick: () => { next(true); } }, 'Next tune →');
+  ui.mode = cfg.mode === 'pool'
+    ? segmented([['type', 'Type title'], ['mc', 'Choices (pool only)']], cfg.answer, (v) => { cfg.answer = v; S.save(); if (!answered && q && !q.intro) drawAnswer(); })
+    : segmented([['mc', 'Multiple choice'], ['type', 'Type title']], cfg.answer, (v) => { cfg.answer = v; S.save(); if (!answered) drawAnswer(); });
+  ui.ansCard = h('div', { class: 'card fb-card' }, ui.mode, ui.ans, ui.fb, h('div', { class: 'actions' }, ui.nextBtn));
+  root.append(ui.ansCard);
   root.append(h('div', { class: 'row', style: { marginBottom: '12px' } },
     h('button', { class: 'btn block', style: { flex: 1 }, onclick: openLibrary }, '📚 Clips & my snippets')));
-  root.append(h('p', { class: 'small muted' }, `${data.titles.length.toLocaleString()} titles from the iReal Pro Jazz 1460 list are used for answers. Each question plays a short clip of a real recording from YouTube. Piano-synth melodies and your own imported snippets are optional (Settings).`));
+  root.append(h('p', { class: 'small muted' }, cfg.mode === 'pool'
+    ? 'Learning pool: you start with a few famous tunes, hear each one with its title first, then type the title from memory. Get a tune right 3 times (spread out) and it counts as learned — when most are learned, new tunes join automatically. Only pool tunes are accepted as answers.'
+    : `${data.titles.length.toLocaleString()} titles from the iReal Pro Jazz 1460 list are used for answers. Each question plays a short clip of a real recording from YouTube. Piano-synth melodies and your own imported snippets are optional (Settings).`));
 }
 
-function next() {
+function next(gesture = true) {
+  if (cfg.mode === 'pool') return nextPool(gesture);
+  ui.playRow.style.display = '';
   A.stopAll(); player && player.pause();
   answered = false;
   const items = pool();
@@ -117,6 +131,7 @@ function playCurrent() {
 }
 
 function drawAnswer() {
+  if (cfg.mode === 'pool') return drawPoolAnswer();
   ui.ans.innerHTML = '';
   if (cfg.answer === 'mc') {
     const n = Math.max(2, Math.min(6, cfg.choices || 4));
@@ -219,7 +234,7 @@ function openLibrary() {
     else content.append(snippetsPanel());
   }
   draw('clips');
-  openSheet('Clips & snippets', body, () => { if (!answered) next(); });
+  openSheet('Clips & snippets', body, () => afterSheet());
 }
 
 function clipList() {
@@ -330,9 +345,234 @@ function snippetsPanel() {
     } }, 'Save snippet')));
 }
 
+// ---------------- Learning pool ----------------
+const dots = (m) => '●'.repeat(Math.min(3, m)) + '○'.repeat(Math.max(0, 3 - m));
+const keyName = (k) => (!k ? '' : /-$/.test(k) ? k.slice(0, -1).replace('b', '♭').replace('#', '♯') + ' minor' : k.replace('b', '♭').replace('#', '♯') + ' major');
+function poolAvail() { return P.availableTunes(allClips().filter((c) => !(c.broken || (cfg.skipFlagged && c.flagged)))); }
+function ensurePool() {
+  const st = S.load();
+  if (!st.pool || st.pool.v !== 1) st.pool = P.newPool(cfg.startSize || 15);
+  const av = poolAvail();
+  if (!st.pool.order.length) { P.fillStart(st.pool, av, cfg.startSize || 15); S.save(); }
+  return { ps: st.pool, av };
+}
+function tuneInfo(title) {
+  const x = data.byNorm.get(normTitle(title));
+  return x ? [x.c, x.s, keyName(x.k)].filter(Boolean).join(' · ') : '';
+}
+function afterSheet() {
+  if (cfg.mode === 'pool') { if (q && q.clip && player) player.cue(q.clip); drawPoolPanel(); return; }
+  if (!answered) next();
+}
+
+function drawPoolPanel() {
+  if (!ui.poolCard) return;
+  const { ps, av } = ensurePool(); const st = P.stats(ps);
+  const pct = (n) => (st.total ? (100 * n) / st.total : 0) + '%';
+  ui.poolCard.innerHTML = '';
+  ui.poolCard.append(
+    h('div', { class: 'pool-head' }, h('b', {}, 'Your pool'), h('span', { class: 'small muted' }, `${st.total} tunes of ${av.size} with clips`)),
+    h('div', { class: 'pool-stats' },
+      h('span', { class: 'pstat good' }, `✅ ${st.learned} learned`),
+      h('span', { class: 'pstat' }, `📖 ${st.learning} learning`),
+      st.notHeard ? h('span', { class: 'pstat' }, `🆕 ${st.notHeard} new`) : null),
+    h('div', { class: 'pool-bar', role: 'img', 'aria-label': `${st.learned} learned, ${st.learning} learning, ${st.notHeard} not heard yet` },
+      h('i', { class: 'l', style: { width: pct(st.learned) } }), h('i', { class: 'p', style: { width: pct(st.learning) } })),
+    h('div', { class: 'row nowrap', style: { marginTop: '10px' } },
+      h('button', { class: 'btn', style: { flex: 1 }, onclick: openPoolSheet }, '📋 Pool & hear tunes'),
+      h('button', { class: 'btn', style: { flex: 1 }, onclick: () => addNow() }, '＋ Add a tune')));
+}
+
+function addNow() {
+  const { ps, av } = ensurePool();
+  const added = P.addNext(ps, av, 1);
+  if (added.length) ps.forceIntro = true; // the new tune is introduced on the very next card
+  S.save();
+  if (!added.length) return toast('No more tunes with clips to add');
+  toast(`➕ Added “${displayTitle(added[0])}” — you’ll hear it first`, 3200);
+  drawPoolPanel();
+}
+
+function nextPool(gesture) {
+  A.stopAll(); player && player.pause();
+  answered = false;
+  const { ps, av } = ensurePool();
+  ui.fb.className = 'feedback'; ui.fb.innerHTML = ''; ui.nextBtn.style.display = 'none';
+  ui.ytHost.classList.remove('revealed'); ui.ytHost.style.display = ''; ui.synthBox.style.display = 'none'; ui.playRow.style.display = '';
+  ui.playBtn.textContent = '▶ Play'; setProgress(0); drawPoolPanel();
+  const pk = P.pickNext(ps, new Set(av.keys()));
+  ui.meta.innerHTML = ''; ui.prompt.innerHTML = ''; ui.ans.innerHTML = '';
+  if (!pk) { q = null; ui.prompt.textContent = 'No tunes with playable clips — add clips in “Clips & snippets”.'; return; }
+  const a = av.get(pk.key), c = a.clip, t = ps.tunes[pk.key];
+  q = { id: c.id, kind: 'yt', title: a.title, meta: `${c.artist}${c.recording ? ' — ' + c.recording : ''}`, clip: c, poolKey: pk.key, intro: pk.type === 'intro' };
+  if (!player) player = new ClipPlayer(ui.ytHost, { onError: onYtError });
+  player.cue(c).catch((e) => toast(e.message));
+  if (q.intro) {
+    const title = displayTitle(a.title);
+    ui.prompt.append('New tune: ', h('span', { class: 'intro-title' }, title), h('small', {}, 'Listen, hum along, and remember the title — you’ll be quizzed on it soon.'));
+    ui.ytHost.classList.add('revealed');
+    ui.playRow.style.display = 'none';
+    ui.meta.append(h('span', { class: 'badge' }, '🆕 new'), h('span', { class: 'small muted' }, [c.artist, tuneInfo(a.title)].filter(Boolean).join(' · ')));
+    if (c.needsReview && !c.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, c.startConfidence === 'probable' ? 'start probable' : 'start unverified'));
+    ui.mode.style.display = 'none';
+    ui.ans.append(h('div', { class: 'row nowrap' },
+      h('button', { class: 'btn big', style: { flex: 1 }, onclick: () => { A.unlock(); if (!player.play()) toast('Loading player… tap Replay again if it doesn’t start'); } }, '▶ Replay'),
+      h('button', { class: 'btn primary big', style: { flex: 1 }, onclick: () => { P.markIntroduced(ps, pk.key); S.save(); nextPool(true); } }, 'Got it ✓')),
+      h('p', { class: 'small muted', style: { margin: '8px 0 0' } }, `Tip: replay it a couple of times. “Got it” adds ${title} to your quiz.`));
+    if (gesture) player.play();
+    focusCard();
+    return;
+  }
+  ui.mode.style.display = '';
+  ui.prompt.append('Name that tune', h('small', {}, 'Type the title — only tunes in your pool count'));
+  ui.meta.append(h('span', { class: 'badge' }, 'Pool'), h('span', { class: 'small', title: 'Mastery' }, `${dots(t.m)}  ${t.m}/${P.DEFAULTS.learnedAt}`));
+  if (c.needsReview && !c.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, c.startConfidence === 'probable' ? 'start probable' : 'start unverified'));
+  drawPoolAnswer();
+  if (gesture) focusCard();
+}
+
+function focusCard() { setTimeout(() => ui.prompt.closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' }), 40); }
+
+function poolTunes(onlyIntroduced) {
+  const { ps, av } = ensurePool();
+  return ps.order.filter((k) => av.has(k) && (!onlyIntroduced || ps.tunes[k].introduced)).map((k) => ({ key: k, title: av.get(k).title }));
+}
+
+function drawPoolAnswer() {
+  ui.ans.innerHTML = '';
+  if (!q || q.intro) return;
+  const tunes = poolTunes(true);
+  if (cfg.answer === 'mc') {
+    const n = Math.max(2, Math.min(6, cfg.choices || 4, tunes.length));
+    const box = h('div', { class: 'mc' });
+    for (const o of P.poolChoices(q.poolKey, tunes, n)) {
+      const b = h('button', { type: 'button' }, displayTitle(o.title));
+      b.onclick = () => {
+        if (answered) return;
+        const ok = o.key === q.poolKey;
+        b.classList.add(ok ? 'good' : 'bad');
+        if (!ok) [...box.children].forEach((x) => { if (normTitle(x.textContent) === normTitle(q.title)) x.classList.add('good'); });
+        finishPool(ok, displayTitle(o.title), false);
+      };
+      box.append(b);
+    }
+    ui.ans.append(box, h('p', { class: 'small muted', style: { margin: '8px 0 0' } }, 'Choices don’t count toward “learned” — switch to Type title to master a tune.'));
+  } else {
+    const list = h('ul');
+    const ai = answerInput({ placeholder: 'Type the title…', onSubmit: (v) => { if (answered) return; if (!v.trim()) return toast('Type a title (or tap I don’t know)'); finishPool(P.resolveGuess(v, poolTunes(false)) === q.poolKey, v, true); } });
+    ai.input.addEventListener('input', () => {
+      list.innerHTML = '';
+      for (const t of P.suggest(ai.input.value, tunes)) list.append(h('li', { onclick: () => { ai.input.value = displayTitle(t.title); list.innerHTML = ''; ai.input.focus(); } }, displayTitle(t.title)));
+    });
+    ui.ans.append(h('div', { class: 'suggest' }, ai.el, list),
+      h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn ghost', onclick: () => !answered && finishPool(false, '(skipped)', true) }, 'I don’t know')));
+  }
+}
+
+function finishPool(correct, yours, typed) {
+  answered = true;
+  const { ps, av } = ensurePool();
+  const t = ps.tunes[q.poolKey];
+  ui.ans.querySelectorAll('.suggest ul').forEach((u) => (u.innerHTML = ''));
+  const res = P.recordAnswer(ps, q.poolKey, correct, { typed });
+  S.answer('standards', q.id, correct, displayTitle(q.title)); // overall stats/streak (also saves)
+  setStreak(S.load().quizzes.standards.streak);
+  const grown = P.maybeGrow(ps, av); S.save();
+  const title = displayTitle(q.title), info = tuneInfo(q.title);
+  const ex = { correct, answer: title, parts: [], why: [] };
+  if (correct) {
+    if (q.meta) ex.why.push(q.meta + (info ? ' · ' + info : ''));
+  } else {
+    if (yours === '(skipped)') ex.why.push(`This one is ${title}. Listen again with the title in mind and hum the first phrase back.`);
+    else {
+      const otherKey = P.resolveGuess(yours, poolTunes(false)); const other = otherKey && ps.tunes[otherKey];
+      const real = !other && closeGuess(yours);
+      ex.why.push(other ? `You said ${displayTitle(other.title)} — that’s a different tune in your pool. This one is ${title}.`
+        : real ? `You said ${displayTitle(real)}. That’s a real standard, but it isn’t in your pool yet — this one is ${title}.`
+        : `“${yours}” didn’t match a tune in your pool. This one is ${title}.`);
+    }
+    ex.why.push(`${q.meta}${info ? ' · ' + info : ''}`);
+    ex.why.push('Replay it now and say the title out loud as the melody starts — that pairing is what makes it stick.');
+  }
+  ui.fb.className = 'feedback show ' + (correct ? 'good' : 'bad'); ui.fb.innerHTML = '';
+  setTimeout(() => ui.nextBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
+  ui.fb.append(...explainBlock(ex));
+  const line = (txt) => ui.fb.append(h('p', { class: 'small', style: { margin: '6px 0 0', fontWeight: 600 } }, txt));
+  if (correct) {
+    if (res.learnedNow) line(`🎓 Learned! ${title} is now a review tune (${dots(res.m)}).`);
+    else if (res.counted) line(`Mastery ${dots(res.m)} ${res.m}/${P.DEFAULTS.learnedAt}${res.wasLearned ? ' — still solid' : ''}`);
+    else line(res.why === 'choices' ? `Right, but multiple choice doesn’t count toward mastery (${dots(res.m)}). Type it next time.` : `Right! It came up soon after you last got it, so it doesn’t add mastery yet (${dots(res.m)}) — it will count when it returns after a few other tunes.`);
+  } else {
+    line(`Mastery ${res.unlearned ? 'dropped — back to learning: ' : 'now '}${dots(res.m)} ${res.m}/${P.DEFAULTS.learnedAt}. ${title} will come back in a few questions.`);
+  }
+  if (grown.length) {
+    const names = grown.map(displayTitle);
+    ui.fb.append(h('div', { class: 'celebrate' }, `🎉 Pool grew! New tune${names.length > 1 ? 's' : ''} coming up: ${names.join(', ')}`));
+    toast(`🎉 Pool grew: +${names.length} (${names.join(', ')})`, 4200);
+  }
+  const c = q.clip;
+  ui.ytHost.classList.add('revealed');
+  ui.fb.append(h('div', { class: 'sub' }, h('a', { href: `https://www.youtube.com/watch?v=${c.videoId}&t=${Math.floor(c.start || 0)}s`, target: '_blank', rel: 'noopener' }, 'Open on YouTube'), ` · clip ${fmtTime(c.start)}–${fmtTime(c.end)}`));
+  ui.fb.append(h('details', { class: 'why' }, h('summary', {}, 'Fix clip start/end or flag it'), clipEditor(c, () => {})));
+  ui.fb.append(h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn', onclick: () => playCurrent() }, correct ? '▶ Listen again' : `▶ Hear ${title}`)));
+  ui.nextBtn.style.display = '';
+  drawPoolPanel();
+  if (!correct) { try { A.unlock(); player.play(); } catch {} } // reinforcement: replay the clip now that the title is on screen
+}
+
+function openPoolSheet() {
+  const { ps, av } = ensurePool();
+  const body = h('div');
+  const st = P.stats(ps);
+  body.append(h('p', { class: 'small muted', style: { marginTop: 0 } }, `${st.learned} learned · ${st.learning} learning · ${st.notHeard} not heard yet. Tap ▶ to hear a tune again.`));
+  const ul = h('ul', { class: 'list' });
+  const order = [...ps.order].sort((a, b) => (ps.tunes[b].introduced - ps.tunes[a].introduced) || (ps.tunes[a].added - ps.tunes[b].added));
+  for (const k of order) {
+    const t = ps.tunes[k], a = av.get(k);
+    const learned = P.isLearned(t);
+    const li = h('li', {});
+    if (!t.introduced) continue;
+    li.append(
+      h('div', { class: 'grow' }, h('div', { class: 'ttl' }, displayTitle(t.title)), h('div', { class: 'small muted' }, `${a ? a.clip.artist : ''}${a ? ' · ' : ''}${t.correct}/${t.n} right`)),
+      h('span', { class: 'badge' + (learned ? '' : ' warn') }, learned ? '✅ learned' : dots(t.m)),
+      a ? h('button', { class: 'btn', style: { minWidth: '48px' }, 'aria-label': 'Play ' + displayTitle(t.title), onclick: () => { A.unlock(); if (player) { player.cue(a.clip); player.play(); } } }, '▶') : null);
+    ul.append(li);
+  }
+  if (st.notHeard) ul.append(h('li', {}, h('div', { class: 'grow' }, h('div', { class: 'ttl muted' }, `🆕 ${st.notHeard} more coming up`), h('div', { class: 'small muted' }, 'Each title is shown when you first hear it'))));
+  body.append(ul, poolControls(() => closeSheet()));
+  openSheet('Learning pool', body, () => afterSheet());
+}
+
+function poolControls(done) {
+  const wrap = h('div', { style: { marginTop: '14px' } });
+  wrap.append(h('div', { class: 'label' }, 'Pool settings'),
+    h('div', { class: 'small muted', style: { margin: '0 0 6px' } }, 'Starting pool size (used when you reset; a bigger number also adds tunes now)'),
+    segmented([[10, '10'], [15, '15'], [20, '20'], [25, '25']], cfg.startSize || 15, (v) => {
+      cfg.startSize = v; S.save();
+      const { ps, av } = ensurePool(); const added = P.fillStart(ps, av, v); S.save();
+      toast(added.length ? `Added ${added.length} tune${added.length > 1 ? 's' : ''} to reach ${v}` : 'Applies the next time you reset');
+    }),
+    h('div', { class: 'row nowrap' },
+      h('button', { class: 'btn', style: { flex: 1 }, onclick: () => { addNow(); done && done(); } }, '＋ Add a tune now'),
+      (() => {
+        let armed = null;
+        const b = h('button', { class: 'btn', style: { flex: 1 }, onclick: () => {
+          if (!armed) { b.textContent = 'Tap again to reset'; armed = setTimeout(() => { armed = null; b.textContent = '↺ Reset pool'; }, 4000); return; }
+          clearTimeout(armed); S.load().pool = P.newPool(cfg.startSize || 15); ensurePool(); S.save(); toast('Pool reset'); done && done();
+        } }, '↺ Reset pool');
+        return b;
+      })()),
+    h('p', { class: 'small muted' }, 'Reset only restarts the pool (which tunes you’ve learned). Your overall stats and clip edits are kept.'));
+  return wrap;
+}
+
 export function openSettings() {
   const sv = () => S.save();
   const body = h('div', {},
+    h('div', { class: 'label' }, 'Quiz mode'),
+    segmented([['pool', 'Learning pool'], ['full', 'Full 1,460']], cfg.mode, (v) => { cfg.mode = v; sv(); }),
+    h('p', { class: 'small muted', style: { marginTop: 0 } }, 'Learning pool: a small set of tunes that grows as you learn them. Full 1,460: any tune with a clip, answers from the whole list.'),
+    poolControls(),
     h('div', { class: 'label' }, 'Sources'),
     toggleRow('YouTube recording clips', cfg.yt, (v) => { cfg.yt = v; sv(); }, `${data ? allClips().filter((c) => !c.broken).length : ''} clips · needs internet`),
     toggleRow('Similar-sounding wrong answers', cfg.similar !== false, (v) => { cfg.similar = v; sv(); }, 'Same style, composer or key — harder'),
@@ -346,5 +586,7 @@ export function openSettings() {
     h('div', { class: 'label' }, 'Multiple choice options'),
     segmented([[3, '3'], [4, '4'], [5, '5'], [6, '6']], cfg.choices, (v) => { cfg.choices = v; sv(); }),
   );
-  openSheet('Standards settings', body, () => next());
+  openSheet('Standards settings', body, () => { build(); next(false); });
 }
+
+export function _currentQuestion() { return q && { title: q.title, intro: !!q.intro, key: q.poolKey }; } // test hook

@@ -1,8 +1,8 @@
 // Service worker: offline app shell + data. YouTube and other cross-origin requests always go to the network.
-const VERSION = 'jt-v3';
+const VERSION = 'jt-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/music.js', 'js/audio.js', 'js/keyboard.js', 'js/srs.js', 'js/ui.js', 'js/importers.js', 'js/yt.js', 'js/titles.js', 'js/feedback.js', 'js/distractors.js',
+  'js/app.js', 'js/music.js', 'js/audio.js', 'js/keyboard.js', 'js/srs.js', 'js/ui.js', 'js/importers.js', 'js/yt.js', 'js/titles.js', 'js/feedback.js', 'js/distractors.js', 'js/pool.js',
   'js/view-chords.js', 'js/view-scales.js', 'js/view-standards.js', 'js/view-stats.js',
   'data/jazz1460.json', 'data/standards-pd.json', 'data/clips.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png',

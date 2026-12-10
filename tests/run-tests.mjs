@@ -8,6 +8,7 @@ import { parseYouTubeUrl, parseTime } from '../js/yt.js';
 import * as F from '../js/feedback.js';
 import { pickDistractors } from '../js/distractors.js';
 import { normTitle } from '../js/titles.js';
+import * as PL from '../js/pool.js';
 import fs from 'node:fs';
 
 let pass = 0, fail = 0;
@@ -280,6 +281,125 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   ok(clips.length >= 110, 'at least 110 clips, have ' + clips.length);
   // every previously synth-only public-domain tune now has a recording clip
   for (const s of pd) ok(titles.has(normTitle(s.title)), 'public-domain tune has a YouTube clip: ' + s.title);
+}
+
+// ---- learning pool
+{
+  const clips = JSON.parse(fs.readFileSync(new URL('../data/clips.json', import.meta.url)));
+  const av = PL.availableTunes(clips);
+  const mk = () => { const p = PL.newPool(15); PL.fillStart(p, av, 15); return p; };
+  // starting pool
+  let pool = mk();
+  eq(pool.order.length, 15, 'starter pool has 15 tunes');
+  for (const t of PL.STARTER) ok(av.has(PL.keyOf(t)), 'starter tune has a clip: ' + t);
+  ok(pool.order.every((k) => av.has(k)), 'every pool tune has a clip');
+  ok(pool.order.every((k) => av.get(k).tier <= 1), 'starter tunes have verified/probable start times');
+  ok(pool.order.filter((k) => av.get(k).tier === 0).length >= 10, 'most starter clips are verified');
+  eq(PL.fillStart(PL.newPool(10), av, 10).length, 10, 'start size 10');
+  ok(!pool.order.some((k) => pool.tunes[k].introduced), 'nothing introduced yet');
+  // intro before quiz: first cards are intros, a tune is never quizzed before it is introduced
+  const keys = new Set(av.keys());
+  let seq = [];
+  for (let i = 0; i < 40; i++) {
+    const nx = PL.pickNext(pool, keys, Date.now(), Math.random);
+    ok(nx, 'pickNext returns something');
+    if (nx.type === 'intro') { ok(!pool.tunes[nx.key].introduced, 'intro only for new tunes'); PL.markIntroduced(pool, nx.key); }
+    else { ok(pool.tunes[nx.key].introduced, 'never quiz an un-introduced tune: ' + nx.key); PL.recordAnswer(pool, nx.key, false, { typed: true }); }
+    seq.push(nx.type[0]);
+  }
+  eq(seq.slice(0, 3).join(''), 'iii', 'first three cards are intros');
+  ok(seq.includes('q'), 'quizzes start after the first intros');
+  // active (introduced-unlearned) tunes are capped, so intros do not run away
+  pool = mk(); let maxActive = 0;
+  for (let i = 0; i < 80; i++) { const nx = PL.pickNext(pool, keys); if (nx.type === 'intro') PL.markIntroduced(pool, nx.key); else PL.recordAnswer(pool, nx.key, false); maxActive = Math.max(maxActive, PL.stats(pool).learning); }
+  ok(maxActive <= PL.DEFAULTS.maxActive + 1, 'learning set stays small while missing everything: ' + maxActive);
+
+  // mastery: spaced correct typed answers
+  pool = mk(); const k1 = pool.order[0], t1 = pool.tunes[k1];
+  PL.markIntroduced(pool, k1);
+  let r = PL.recordAnswer(pool, k1, true); eq([r.counted, r.why], [false, 'too-soon'], 'right straight after the intro does not count');
+  for (let i = 0; i < 3; i++) PL.recordAnswer(pool, pool.order[1 + i] , false); // other questions (missing them is irrelevant here)
+  r = PL.recordAnswer(pool, k1, true); eq([r.counted, t1.m], [true, 1], 'counts after other questions in between');
+  r = PL.recordAnswer(pool, k1, true); eq([r.counted, t1.m], [false, 1], 'back-to-back correct does not count');
+  r = PL.recordAnswer(pool, k1, true); eq(t1.m, 1, 'still back-to-back');
+  for (let i = 0; i < 4; i++) PL.recordAnswer(pool, pool.order[1 + i], false);
+  r = PL.recordAnswer(pool, k1, true); eq([r.counted, t1.m, r.learnedNow], [true, 2, false], 'second counted answer');
+  // a new session (time gap) also counts
+  r = PL.recordAnswer(pool, k1, true, { now: Date.now() + 20 * 60e3 }); eq([r.counted, t1.m, r.learnedNow], [true, 3, true], 'third counted answer after a time gap = learned');
+  ok(PL.isLearned(t1), 'learned after 3 spaced typed answers');
+  // multiple choice never counts
+  const k2 = pool.order[5]; PL.markIntroduced(pool, k2); for (let i = 0; i < 4; i++) PL.recordAnswer(pool, pool.order[6 + i], false);
+  r = PL.recordAnswer(pool, k2, true, { typed: false }); eq([r.counted, r.why, pool.tunes[k2].m], [false, 'choices', 0], 'multiple-choice answers do not count toward mastery');
+  // a miss lowers mastery, un-learns, and schedules a retry soon
+  r = PL.recordAnswer(pool, k1, false); eq([t1.m, r.unlearned, PL.isLearned(t1)], [2, true, false], 'miss lowers mastery and un-learns a learned tune');
+  ok(t1.retryTick === pool.tick + PL.DEFAULTS.retryAfter, 'missed tune scheduled to return soon');
+  r = PL.recordAnswer(pool, k1, false); PL.recordAnswer(pool, k1, false); PL.recordAnswer(pool, k1, false); eq(t1.m, 0, 'mastery never goes below 0');
+  // missed tunes come back within a few steps
+  pool = mk(); for (const k of pool.order.slice(0, 5)) PL.markIntroduced(pool, k);
+  const miss = pool.order[0]; PL.recordAnswer(pool, miss, false);
+  let back = -1; for (let i = 1; i <= 6; i++) { const nx = PL.pickNext(pool, keys); if (nx.key === miss && back < 0) back = i; if (nx.type === 'intro') PL.markIntroduced(pool, nx.key); else PL.recordAnswer(pool, nx.key, true); }
+  ok(back > 0 && back <= 5, 'missed tune returns within ~4 questions (got ' + back + ')');
+  // no immediate repeats
+  pool = mk(); for (const k of pool.order) PL.markIntroduced(pool, k);
+  let last = null, repeats = 0; for (let i = 0; i < 200; i++) { const nx = PL.pickNext(pool, keys); if (nx.key === last) repeats++; last = nx.key; PL.recordAnswer(pool, nx.key, true); }
+  eq(repeats, 0, 'a tune is never asked twice in a row');
+
+  // growth
+  pool = mk(); eq(PL.growthCount(pool), 0, 'no growth at the start');
+  const learn = (k) => { const t = pool.tunes[k]; t.introduced = true; t.m = 3; };
+  pool.order.slice(0, 7).forEach(learn); eq([PL.stats(pool).unlearned, PL.growthCount(pool)], [8, 0], '8 unlearned: no growth yet');
+  learn(pool.order[7]); eq([PL.stats(pool).unlearned, PL.growthCount(pool)], [7, 1], 'below 8 unlearned: add 1');
+  pool.order.slice(8, 10).forEach(learn); eq([PL.stats(pool).unlearned, PL.growthCount(pool)], [5, 2], '5 unlearned: add 2');
+  pool.order.slice(10, 13).forEach(learn); eq([PL.stats(pool).unlearned, PL.growthCount(pool)], [2, 3], '2 unlearned: add 3');
+  const before = pool.order.length, added = PL.maybeGrow(pool, av);
+  eq([added.length, pool.order.length], [3, before + 3], 'maybeGrow adds up to 3');
+  eq(PL.maybeGrow(PL.fillStart(PL.newPool(15), av, 15) && mk(), av), [], 'maybeGrow does nothing when plenty are unlearned');
+  // new tunes: best ranked first, verified before unverified, no duplicates, only tunes with clips
+  const order = PL.rankNew(mk(), av);
+  ok(order.length === av.size - 15, 'candidates exclude the pool');
+  ok(order.slice(0, 10).every((a) => a.tier <= 1), 'first additions have verified/probable clips');
+  ok(order.slice(0, 5).map((a) => a.title).some((t) => /Dolphin Street|So What|Satin Doll|Giant Steps|Misty|Body And Soul|Georgia|Favorite/.test(t)), 'popular tunes rank near the front');
+  const v = av.get(PL.keyOf('All Blues'));
+  ok(PL.candidateScore({ ...v, tier: 0, eff: 0 }) < PL.candidateScore({ ...v, tier: 2, eff: 2 }), 'verified clip beats unverified for the same tune');
+  const grown = mk(); for (let i = 0; i < 40; i++) PL.addNext(grown, av, 1);
+  eq(new Set(grown.order).size, grown.order.length, 'no duplicate tunes in the pool');
+  ok(grown.order.every((k) => av.has(k)), 'every added tune has a clip');
+  eq(PL.addNext(grown, new Map(), 1), [], 'nothing to add when no clips remain');
+  // broken clips are never offered
+  const brokenAv = PL.availableTunes([{ title: 'X', broken: true }, { title: 'Y', verified: true }]);
+  eq([...brokenAv.keys()], ['y'], 'broken clips are unavailable');
+  eq(PL.pickNext(mk(), new Set()), null, 'nothing playable → null');
+  eq(PL.stats(pool).total, pool.order.length, 'stats total');
+
+  // typed matching: pool only, fuzzy, aliases, unique prefix
+  const tunes = mk().order.map((k) => ({ key: k, title: av.get(k).title }));
+  const R = (g) => { const k = PL.resolveGuess(g, tunes); return k && tunes.find((t) => t.key === k).title; };
+  eq(R('autumn leaves'), 'Autumn Leaves', 'exact');
+  eq(R('Autum Leves'), 'Autumn Leaves', 'typos are forgiven');
+  eq(R('autumn'), 'Autumn Leaves', 'unique prefix');
+  eq(R('a train'), 'Take The A Train', 'alias: A Train');
+  eq(R('Take A Train'), 'Take The A Train', 'alias: Take A Train');
+  eq(R('girl from ipanema'), 'Girl From Ipanema, The', 'The Girl From Ipanema');
+  eq(R("'Round Midnight"), 'Round Midnight', "'Round Midnight");
+  eq(R('Take 5'), 'Take Five', 'Take 5');
+  eq(R('Summertim'), 'Summertime', 'one letter off');
+  eq(R('Blue Bosa'), 'Blue Bossa', 'typo between similar titles');
+  eq(R('blue'), null, 'ambiguous prefix (Blue Bossa / Blue Monk) is not accepted');
+  eq(R('take'), null, 'ambiguous short prefix is not accepted');
+  eq(R('Giant Steps'), null, 'a real tune that is not in the pool does not match');
+  eq(R(''), null, 'empty');
+  eq(PL.suggest('blu', tunes).map((t) => t.title).sort(), ['All Blues', 'Blue Bossa', 'Blue Monk'], 'autocomplete is limited to the pool');
+  ok(PL.suggest('giant', tunes).length === 0 && PL.suggest('mis', tunes).length === 0, 'tunes outside the pool are never suggested');
+  ok(PL.suggest('th', tunes).some((t) => /Train/.test(t.title)), 'autocomplete matches word starts');
+  eq(PL.suggest('zzz', tunes), [], 'no suggestions for nonsense');
+  // choices come only from the pool
+  const ch = PL.poolChoices(tunes[0].key, tunes, 4);
+  eq([ch.length, new Set(ch.map((c) => c.key)).size, ch.some((c) => c.key === tunes[0].key)], [4, 4, true], 'choices: 4 unique, includes the answer');
+  ok(ch.every((c) => tunes.some((t) => t.key === c.key)), 'choices drawn from the pool only');
+  // JSON round trip keeps the pool intact (stored in localStorage)
+  const rt = JSON.parse(JSON.stringify(pool)); eq(PL.stats(rt), PL.stats(pool), 'pool survives JSON round trip');
+  // popularity list: enough of it maps to real clips
+  ok(PL.POPULAR.filter((t) => av.has(PL.keyOf(t))).length >= 60, 'popularity list maps to many clips');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
