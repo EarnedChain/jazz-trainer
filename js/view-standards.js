@@ -16,9 +16,22 @@ async function loadData() {
   const [list, pd, clips] = await Promise.all(['data/jazz1460.json', 'data/standards-pd.json', 'data/clips.json'].map((u) => fetch(u).then((r) => r.json())));
   const byNorm = new Map(); for (const x of list) if (!byNorm.has(normTitle(x.t))) byNorm.set(normTitle(x.t), x);
   data = { list, pd, clips, byNorm, titles: [...new Set(list.map((x) => displayTitle(x.t)))].sort((a, b) => a.localeCompare(b)) };
+  migrateReplacedClips();
   return data;
 }
 
+// A bundled clip can be swapped for a different recording of the same tune (`replaces` = old video id). Carry the per-clip stats over
+// so the tune keeps its history. (Pool mastery is keyed by tune title, so it is unaffected by a swap.)
+function migrateReplacedClips() {
+  const st = S.load(); let changed = false;
+  for (const c of data.clips) {
+    if (!c.replaces) continue;
+    const from = 'yt:' + c.replaces, to = 'yt:' + c.videoId;
+    if (st.items[from] && !st.items[to]) { st.items[to] = st.items[from]; delete st.items[from]; changed = true; }
+    if (st.clipOverrides[from]) { delete st.clipOverrides[from]; changed = true; } // old recording's flags/edits don't apply to the new one
+  }
+  if (changed) S.save();
+}
 function overrides() { return S.load().clipOverrides; }
 function allClips() {
   const st = S.load(); const ov = overrides();
@@ -89,6 +102,7 @@ function next(gesture = true) {
   ui.prompt.innerHTML = ''; ui.prompt.append('Name that tune', h('small', {}, q.kind === 'yt' ? 'Recording clip — the head, ~15 s' : 'Melody played by the piano synth (start of the head)'));
   ui.meta.innerHTML = '';
   ui.meta.append(h('span', { class: 'badge' }, q.kind === 'yt' ? 'YouTube clip' : q.id.startsWith('us:') ? 'Your snippet' : 'Public domain melody'));
+  if (q.kind === 'yt') { const vb = vocalBadge(q.clip); vb && ui.meta.append(vb); }
   if (q.kind === 'yt' && q.clip.needsReview && !q.clip.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, (q.clip.startConfidence === 'probable' ? 'start probable' : 'start unverified')));
   const it = S.load().items[q.id]; if (it && it.n) ui.meta.append(h('span', {}, `seen ${it.n}× · ${Math.round((100 * it.c) / it.n)}%`));
   ui.ytHost.classList.remove('revealed');
@@ -346,6 +360,7 @@ function snippetsPanel() {
 }
 
 // ---------------- Learning pool ----------------
+const vocalBadge = (c) => (c && c.vocals === true ? h('span', { class: 'badge', title: 'This recording has singing in the clip' }, '🎤 vocals') : null);
 const dots = (m) => '●'.repeat(Math.min(3, m)) + '○'.repeat(Math.max(0, 3 - m));
 const keyName = (k) => (!k ? '' : /-$/.test(k) ? k.slice(0, -1).replace('b', '♭').replace('#', '♯') + ' minor' : k.replace('b', '♭').replace('#', '♯') + ' major');
 function poolAvail() { return P.availableTunes(allClips().filter((c) => !(c.broken || (cfg.skipFlagged && c.flagged)))); }
@@ -354,6 +369,7 @@ function ensurePool() {
   if (!st.pool || st.pool.v !== 1) st.pool = P.newPool(cfg.startSize || 15);
   const av = poolAvail();
   if (!st.pool.order.length) { P.fillStart(st.pool, av, cfg.startSize || 15); S.save(); }
+  else if (P.pruneUnavailable(st.pool, av).removed.length) S.save(); // a never-heard tune lost its clip → next tune in the growth order takes its place
   return { ps: st.pool, av };
 }
 function tuneInfo(title) {
@@ -367,7 +383,7 @@ function afterSheet() {
 
 function drawPoolPanel() {
   if (!ui.poolCard) return;
-  const { ps, av } = ensurePool(); const st = P.stats(ps);
+  const { ps, av } = ensurePool(); const st = P.stats(ps, P.DEFAULTS, new Set(av.keys()));
   const pct = (n) => (st.total ? (100 * n) / st.total : 0) + '%';
   ui.poolCard.innerHTML = '';
   ui.poolCard.append(
@@ -412,7 +428,7 @@ function nextPool(gesture) {
     ui.prompt.append('New tune: ', h('span', { class: 'intro-title' }, title), h('small', {}, 'Listen, hum along, and remember the title — you’ll be quizzed on it soon.'));
     ui.ytHost.classList.add('revealed');
     ui.playRow.style.display = 'none';
-    ui.meta.append(h('span', { class: 'badge' }, '🆕 new'), h('span', { class: 'small muted' }, [c.artist, tuneInfo(a.title)].filter(Boolean).join(' · ')));
+    ui.meta.append(h('span', { class: 'badge' }, '🆕 new'), ...[vocalBadge(c)].filter(Boolean), h('span', { class: 'small muted' }, [c.artist, tuneInfo(a.title)].filter(Boolean).join(' · ')));
     if (c.needsReview && !c.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, c.startConfidence === 'probable' ? 'start probable' : 'start unverified'));
     ui.mode.style.display = 'none';
     ui.ans.append(h('div', { class: 'row nowrap' },
@@ -425,7 +441,7 @@ function nextPool(gesture) {
   }
   ui.mode.style.display = '';
   ui.prompt.append('Name that tune', h('small', {}, 'Type the title — only tunes in your pool count'));
-  ui.meta.append(h('span', { class: 'badge' }, 'Pool'), h('span', { class: 'small', title: 'Mastery' }, `${dots(t.m)}  ${t.m}/${P.DEFAULTS.learnedAt}`));
+  ui.meta.append(h('span', { class: 'badge' }, 'Pool'), ...[vocalBadge(c)].filter(Boolean), h('span', { class: 'small', title: 'Mastery' }, `${dots(t.m)}  ${t.m}/${P.DEFAULTS.learnedAt}`));
   if (c.needsReview && !c.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, c.startConfidence === 'probable' ? 'start probable' : 'start unverified'));
   drawPoolAnswer();
   if (gesture) focusCard();
@@ -523,7 +539,7 @@ function finishPool(correct, yours, typed) {
 function openPoolSheet() {
   const { ps, av } = ensurePool();
   const body = h('div');
-  const st = P.stats(ps);
+  const st = P.stats(ps, P.DEFAULTS, new Set(av.keys()));
   body.append(h('p', { class: 'small muted', style: { marginTop: 0 } }, `${st.learned} learned · ${st.learning} learning · ${st.notHeard} not heard yet. Tap ▶ to hear a tune again.`));
   const ul = h('ul', { class: 'list' });
   const order = [...ps.order].sort((a, b) => (ps.tunes[b].introduced - ps.tunes[a].introduced) || (ps.tunes[a].added - ps.tunes[b].added));

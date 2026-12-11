@@ -1,17 +1,19 @@
 [
  {
   "title": "A Foggy Day",
-  "artist": "Frank Sinatra",
+  "artist": "Lester Young",
   "recording": "",
-  "videoId": "VLaxICDxYcM",
-  "ytTitle": "Frank Sinatra - A Foggy Day In London Town - 01/15/1961",
-  "channel": "Mike Nagle",
-  "duration": 131,
-  "start": 11.7,
-  "end": 29.7,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "dMMVHzJ4mtk",
+  "ytTitle": "A Foggy Day",
+  "channel": "Lester Young - Topic",
+  "duration": 173,
+  "start": 4.4,
+  "end": 22.4,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "VLaxICDxYcM"
  },
  {
   "title": "A Night In Tunisia",
@@ -25,7 +27,8 @@
   "end": 30.6,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Afro Blue",
@@ -39,7 +42,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "After You've Gone",
@@ -53,21 +57,24 @@
   "end": 113.4,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Agua De Beber",
-  "artist": "Astrud Gilberto",
+  "artist": "Charlie Byrd",
   "recording": "",
-  "videoId": "O0gzsR-40Bw",
-  "ytTitle": "Astrud Gilberto - Água de Beber",
-  "channel": "Smile892011",
-  "duration": 142,
-  "start": 24.3,
-  "end": 42.3,
+  "videoId": "z2WhLX1aQxQ",
+  "ytTitle": "Charlie Byrd - Agua De Beber (Official Audio)",
+  "channel": "Charlie Byrd",
+  "duration": 470,
+  "start": 23.5,
+  "end": 41.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "O0gzsR-40Bw"
  },
  {
   "title": "Ain't Misbehavin'",
@@ -81,7 +88,8 @@
   "end": 38.6,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Airegin",
@@ -95,7 +103,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "All Blues",
@@ -109,7 +118,8 @@
   "end": 53.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "All The Things You Are",
@@ -123,7 +133,8 @@
   "end": 35.6,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Alone Together",
@@ -137,21 +148,24 @@
   "end": 36.3,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Angel Eyes",
-  "artist": "Frank Sinatra",
+  "artist": "Modern Jazz Quartet",
   "recording": "",
-  "videoId": "meOdk9ccM5E",
-  "ytTitle": "Frank Sinatra - Angel Eyes",
-  "channel": "Romantic Star",
-  "duration": 325,
-  "start": 93.0,
-  "end": 111.0,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "WYCWwDXERa4",
+  "ytTitle": "Angel Eyes",
+  "channel": "The Modern Jazz Quartet - Topic",
+  "duration": 231,
+  "start": 37.5,
+  "end": 57.5,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "meOdk9ccM5E"
  },
  {
   "title": "Anthropology",
@@ -165,7 +179,8 @@
   "end": 22.8,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "April In Paris",
@@ -179,7 +194,8 @@
   "end": 33.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Au Privave",
@@ -193,7 +209,8 @@
   "end": 18.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Autumn In New York",
@@ -207,7 +224,8 @@
   "end": 43.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Autumn Leaves",
@@ -221,7 +239,8 @@
   "end": 69.8,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Avalon",
@@ -235,7 +254,8 @@
   "end": 20.2,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Bags' Groove",
@@ -249,7 +269,8 @@
   "end": 18.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Bemsha Swing",
@@ -263,7 +284,8 @@
   "end": 23.3,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Billie's Bounce",
@@ -277,7 +299,8 @@
   "end": 24.3,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Birk's Works",
@@ -291,7 +314,8 @@
   "end": 28.4,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Black Narcissus",
@@ -305,7 +329,8 @@
   "end": 35.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Blue Bossa",
@@ -319,7 +344,8 @@
   "end": 30.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Blue In Green",
@@ -333,7 +359,8 @@
   "end": 80.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Blue Monk",
@@ -347,7 +374,8 @@
   "end": 18.7,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Blues For Alice",
@@ -361,7 +389,8 @@
   "end": 23.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Blues March",
@@ -375,7 +404,8 @@
   "end": 36.0,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Bluesette",
@@ -389,7 +419,8 @@
   "end": 25.4,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Body And Soul",
@@ -403,7 +434,8 @@
   "end": 25.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Bolivia",
@@ -417,7 +449,8 @@
   "end": 38.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Bouncin' With Bud",
@@ -431,7 +464,8 @@
   "end": 19.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "But Not For Me",
@@ -445,7 +479,8 @@
   "end": 19.6,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Bye Bye Blackbird",
@@ -459,7 +494,8 @@
   "end": 33.9,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Cantaloupe Island",
@@ -473,7 +509,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Caravan",
@@ -487,7 +524,8 @@
   "end": 54.9,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Ceora",
@@ -501,7 +539,8 @@
   "end": 77.4,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Cherokee",
@@ -515,7 +554,8 @@
   "end": 50.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Cheryl",
@@ -529,21 +569,24 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Come Fly With Me",
-  "artist": "Frank Sinatra",
+  "artist": "Amsterdam Jazz Trio",
   "recording": "",
-  "videoId": "2c7GRYc_rgY",
-  "ytTitle": "Come Fly With Me (Live At The Sands Hotel And Casino/1966)",
-  "channel": "Frank Sinatra - Topic",
-  "duration": 225,
-  "start": 59.4,
-  "end": 77.4,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "xT7vqDAYTwU",
+  "ytTitle": "Come Fly with Me _ Amsterdam Jazz Trio _ STS Analog Reel Tape",
+  "channel": "Varakan Tipprapa",
+  "duration": 362,
+  "start": 14.8,
+  "end": 32.8,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "2c7GRYc_rgY"
  },
  {
   "title": "Con Alma",
@@ -557,7 +600,8 @@
   "end": 33.9,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Confirmation",
@@ -571,7 +615,8 @@
   "end": 23.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Cotton Tail",
@@ -585,7 +630,8 @@
   "end": 26.1,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Countdown",
@@ -599,7 +645,8 @@
   "end": 52.9,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Daahoud",
@@ -613,7 +660,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Darn That Dream",
@@ -627,7 +675,8 @@
   "end": 32.2,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Days Of Wine And Roses",
@@ -641,7 +690,8 @@
   "end": 18.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Desafinado",
@@ -655,7 +705,8 @@
   "end": 34.7,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Dexterity",
@@ -669,7 +720,8 @@
   "end": 19.3,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Dinah",
@@ -683,7 +735,8 @@
   "end": 26.9,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Dolphin Dance",
@@ -697,7 +750,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Don't Blame Me",
@@ -711,7 +765,8 @@
   "end": 33.9,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Don't Get Around Much Anymore",
@@ -725,7 +780,8 @@
   "end": 69.4,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Donna Lee",
@@ -739,7 +795,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Doxy",
@@ -753,7 +810,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Embraceable You",
@@ -767,7 +825,8 @@
   "end": 95.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Epistrophy",
@@ -781,7 +840,8 @@
   "end": 29.3,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Equinox",
@@ -795,49 +855,56 @@
   "end": 45.4,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Everything Happens To Me",
-  "artist": "Chet Baker",
+  "artist": "Coleman Hawkins",
   "recording": "",
-  "videoId": "XdJW6GAUAkc",
-  "ytTitle": "Everything Happens to Me (alternate)",
-  "channel": "Chet Baker - Topic",
-  "duration": 292,
-  "start": 14.4,
-  "end": 34.4,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "Sh2yo1vIW68",
+  "ytTitle": "Everything Happens To Me",
+  "channel": "Coleman Hawkins - Topic",
+  "duration": 176,
+  "start": 13.5,
+  "end": 33.5,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "XdJW6GAUAkc"
  },
  {
   "title": "Fascinating Rhythm",
-  "artist": "Ella Fitzgerald",
+  "artist": "Stan Getz",
   "recording": "",
-  "videoId": "S1EdMi1xyjk",
-  "ytTitle": "Nelson Riddle Orchestra & Ella Fitzgerald - Fascinating Rhythm",
-  "channel": "frank musiclover2000",
-  "duration": 207,
-  "start": 49.2,
-  "end": 67.2,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "DYhO-TW7IfU",
+  "ytTitle": "Fascinatin' Rhythm",
+  "channel": "Stan Getz - Topic",
+  "duration": 480,
+  "start": 8.3,
+  "end": 26.3,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "S1EdMi1xyjk"
  },
  {
   "title": "Fly Me To The Moon",
-  "artist": "Frank Sinatra Count Basie",
-  "recording": "It Might as Well Be Swing (1964)",
-  "videoId": "JYuyWrkwpok",
-  "ytTitle": "Frank Sinatra - Fly Me To The Moon (Audio) ft. Count Basie And His Orchestra",
-  "channel": "FrankSinatraVEVO",
-  "duration": 147,
-  "start": 7.0,
-  "end": 25.0,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "artist": "Oscar Peterson",
+  "recording": "",
+  "videoId": "kd38tLiNRV4",
+  "ytTitle": "Fly Me To The Moon",
+  "channel": "Oscar Peterson Trio - Topic",
+  "duration": 276,
+  "start": 0,
+  "end": 18,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "JYuyWrkwpok"
  },
  {
   "title": "Footprints",
@@ -851,7 +918,8 @@
   "end": 27.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Four",
@@ -865,7 +933,8 @@
   "end": 26.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Freddie Freeloader",
@@ -879,21 +948,24 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Georgia On My Mind",
-  "artist": "Ray Charles",
+  "artist": "Dexter Gordon",
   "recording": "",
-  "videoId": "qIp9TwSEgFg",
-  "ytTitle": "Ray Charles - Georgia On My Mind (Live)",
-  "channel": "RayCharlesVEVO",
-  "duration": 355,
-  "start": 10.5,
-  "end": 28.5,
+  "videoId": "jZOIRt63tvk",
+  "ytTitle": "Georgia on My Mind",
+  "channel": "Dexter Gordon - Topic",
+  "duration": 598,
+  "start": 12.8,
+  "end": 32.8,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "qIp9TwSEgFg"
  },
  {
   "title": "Giant Steps",
@@ -907,21 +979,24 @@
   "end": 31.0,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Girl From Ipanema, The",
-  "artist": "ASTRUD GILBERTO",
+  "artist": "Coleman Hawkins",
   "recording": "",
-  "videoId": "sEDeYwZGPbQ",
-  "ytTitle": "ASTRUD GILBERTO - THE GIRL FROM IPANEMA  (1964 with Stan Getz & 1988 ZDF Jazz Club)",
-  "channel": "roger b",
-  "duration": 422,
-  "start": 15.6,
-  "end": 33.6,
+  "videoId": "1JPRapPQF1c",
+  "ytTitle": "Coleman Hawkins live in England 1964- \"The girl From Ipanema\"",
+  "channel": "Claudio Maria Guarino",
+  "duration": 301,
+  "start": 24.5,
+  "end": 42.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "sEDeYwZGPbQ"
  },
  {
   "title": "Girl Talk",
@@ -935,7 +1010,8 @@
   "end": 20,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Groovin' High",
@@ -949,7 +1025,8 @@
   "end": 25.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Half Nelson",
@@ -963,7 +1040,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Have You Met Miss Jones?",
@@ -977,7 +1055,8 @@
   "end": 29.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Honeysuckle Rose",
@@ -991,7 +1070,8 @@
   "end": 42.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Hot House",
@@ -1005,49 +1085,56 @@
   "end": 23.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "How High The Moon",
-  "artist": "Ella Fitzgerald",
+  "artist": "Charlie Parker",
   "recording": "",
-  "videoId": "Zf_yECTnuko",
-  "ytTitle": "Ella Fitzgerald: \"How High The Moon\"",
-  "channel": "lapp9999",
-  "duration": 205,
+  "videoId": "GUqnOWxDQdI",
+  "ytTitle": "How High the Moon",
+  "channel": "Charlie Parker - Topic",
+  "duration": 327,
   "start": 5.2,
   "end": 23.2,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "Zf_yECTnuko"
  },
  {
   "title": "How Insensitive",
-  "artist": "Astrud Gilberto",
+  "artist": "Ahmad Jamal",
   "recording": "",
-  "videoId": "4x2i2GITQ0Y",
-  "ytTitle": "Astrud Gilberto -  How Insensitive",
-  "channel": "m_h_aboulezz",
-  "duration": 172,
-  "start": 90.6,
-  "end": 108.6,
+  "videoId": "7nnvKro8HNc",
+  "ytTitle": "ahmad jamal  how insensitive",
+  "channel": "emilie ra",
+  "duration": 368,
+  "start": 13.1,
+  "end": 31.1,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "4x2i2GITQ0Y"
  },
  {
   "title": "I Got Rhythm",
-  "artist": "Judy Garland",
+  "artist": "Bob Brookmeyer & Bill Evans",
   "recording": "",
-  "videoId": "yRsRSfEY5M0",
-  "ytTitle": "I Got Rhythm",
-  "channel": "Judy Garland - Topic",
-  "duration": 173,
-  "start": 53.5,
-  "end": 71.5,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "videoId": "GwOhWtCmsUw",
+  "ytTitle": "I Got Rhythm (Version by Bob Brookmeyer & Bill Evans)",
+  "channel": "The Bob Brookmeyer Quartet - Topic",
+  "duration": 515,
+  "start": 12.6,
+  "end": 30.6,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "yRsRSfEY5M0"
  },
  {
   "title": "I Remember You",
@@ -1061,7 +1148,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "I'll Remember April",
@@ -1075,21 +1163,24 @@
   "end": 105.1,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "I've Got You Under My Skin",
-  "artist": "Frank Sinatra",
+  "artist": "Sonny Rollins",
   "recording": "",
-  "videoId": "C1AHec7sfZ8",
-  "ytTitle": "Frank Sinatra- I've got you under my skin",
-  "channel": "lightningr0d",
-  "duration": 226,
-  "start": 10.4,
-  "end": 28.4,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "jHv-jW5IzOo",
+  "ytTitle": "I've Got You Under My Skin - Sonny Rollins",
+  "channel": "All Jazz",
+  "duration": 604,
+  "start": 1.3,
+  "end": 19.3,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "C1AHec7sfZ8"
  },
  {
   "title": "Impressions",
@@ -1103,21 +1194,24 @@
   "end": 26.3,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "In Walked Bud",
   "artist": "Thelonious Monk",
   "recording": "",
-  "videoId": "Xi2QtibSSJ4",
+  "videoId": "BIdz11_E-vQ",
   "ytTitle": "In Walked Bud",
   "channel": "Thelonious Monk - Topic",
-  "duration": 409,
-  "start": 0,
-  "end": 18,
+  "duration": 174,
+  "start": 2.0,
+  "end": 20.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "Xi2QtibSSJ4"
  },
  {
   "title": "In a Sentimental Mood",
@@ -1131,7 +1225,8 @@
   "end": 30.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Inner Urge",
@@ -1145,35 +1240,40 @@
   "end": 20,
   "needsReview": true,
   "verified": false,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Isn't It Romantic?",
-  "artist": "Ella Fitzgerald",
+  "artist": "Art Tatum",
   "recording": "",
-  "videoId": "5YMt30gnR4g",
-  "ytTitle": "Isn't It Romantic - Ella Fitzgerald",
-  "channel": "Michael C.",
-  "duration": 185,
-  "start": 12.6,
-  "end": 30.6,
+  "videoId": "g46_5eTgat4",
+  "ytTitle": "Isn't It Romantic",
+  "channel": "Art Tatum - Topic",
+  "duration": 274,
+  "start": 12.0,
+  "end": 30.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "5YMt30gnR4g"
  },
  {
   "title": "It Had To Be You",
-  "artist": "Frank Sinatra",
+  "artist": "Coleman Hawkins",
   "recording": "",
-  "videoId": "BXmEJL1mnuU",
+  "videoId": "dm2r0OpFDbc",
   "ytTitle": "It Had To Be You",
-  "channel": "Frank Sinatra - Topic",
-  "duration": 235,
-  "start": 55.9,
-  "end": 73.9,
+  "channel": "Coleman Hawkins - Topic",
+  "duration": 168,
+  "start": 16.1,
+  "end": 34.1,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "BXmEJL1mnuU"
  },
  {
   "title": "It Never Entered My Mind",
@@ -1187,7 +1287,8 @@
   "end": 29.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Jordu",
@@ -1201,7 +1302,8 @@
   "end": 31.3,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Joy Spring",
@@ -1215,7 +1317,8 @@
   "end": 40.2,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Just Friends",
@@ -1229,7 +1332,8 @@
   "end": 36.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Just You, Just Me",
@@ -1243,7 +1347,8 @@
   "end": 62.0,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Killer Joe",
@@ -1257,7 +1362,8 @@
   "end": 70.0,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Lady Bird",
@@ -1271,35 +1377,40 @@
   "end": 23.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Lady is a Tramp, The",
-  "artist": "Frank Sinatra & Ella Fitzgerald",
+  "artist": "Oscar Peterson",
   "recording": "",
-  "videoId": "xafBWOxqssg",
-  "ytTitle": "Frank Sinatra & Ella Fitzgerald - The Lady Is a Tramp | A Man and His Music + Ella + Jobim (1967)",
-  "channel": "Frank Sinatra",
-  "duration": 264,
-  "start": 38.0,
-  "end": 56.0,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "Pl7xYtFZRQM",
+  "ytTitle": "The Lady Is A Tramp",
+  "channel": "Oscar Peterson Trio - Topic",
+  "duration": 176,
+  "start": 0,
+  "end": 18,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "xafBWOxqssg"
  },
  {
   "title": "Lazy Afternoon",
-  "artist": "Irene Kral",
+  "artist": "Wynton Marsalis",
   "recording": "",
-  "videoId": "pQl6_6f75z8",
+  "videoId": "d_AGtC00q-w",
   "ytTitle": "Lazy Afternoon",
-  "channel": "Irene Kral - Topic",
-  "duration": 174,
-  "start": 47.9,
-  "end": 67.9,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "channel": "Wynton Marsalis - Topic",
+  "duration": 304,
+  "start": 13.5,
+  "end": 33.5,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "pQl6_6f75z8"
  },
  {
   "title": "Lazy Bird",
@@ -1313,7 +1424,8 @@
   "end": 25.2,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Limehouse Blues",
@@ -1327,7 +1439,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Liza",
@@ -1341,7 +1454,8 @@
   "end": 59.6,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Locomotion",
@@ -1355,7 +1469,8 @@
   "end": 24.1,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Love For Sale",
@@ -1369,21 +1484,24 @@
   "end": 41.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Lover Man",
-  "artist": "Billie Holiday",
+  "artist": "Bill Evans",
   "recording": "",
-  "videoId": "soJwavwA-Os",
-  "ytTitle": "Billie Holiday - Lover Man (Audio)",
-  "channel": "BillieHolidayVEVO",
-  "duration": 196,
-  "start": 7.9,
-  "end": 27.9,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "be11NOc1x7s",
+  "ytTitle": "Lover Man",
+  "channel": "Bill Evans Trio - Topic",
+  "duration": 382,
+  "start": 16.7,
+  "end": 36.7,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "soJwavwA-Os"
  },
  {
   "title": "Lover, Come Back To Me",
@@ -1397,7 +1515,8 @@
   "end": 24.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Lullaby Of Birdland",
@@ -1411,7 +1530,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Maiden Voyage",
@@ -1425,7 +1545,8 @@
   "end": 34.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Mean To Me",
@@ -1439,21 +1560,24 @@
   "end": 26.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Meditation",
-  "artist": "Astrud Gilberto",
+  "artist": "Charlie Byrd",
   "recording": "",
-  "videoId": "-pJu0XjRFk0",
-  "ytTitle": "Astrud Gilberto - Meditation",
-  "channel": "Smile892011",
-  "duration": 165,
-  "start": 14.4,
-  "end": 32.4,
-  "verified": true,
-  "needsReview": false,
-  "startConfidence": "verified"
+  "videoId": "sVonSvPQh2o",
+  "ytTitle": "Charlie Byrd-Meditacao(Meditation)",
+  "channel": "RadioSinatra",
+  "duration": 194,
+  "start": 12.6,
+  "end": 30.6,
+  "verified": false,
+  "needsReview": true,
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "-pJu0XjRFk0"
  },
  {
   "title": "Mercy Mercy Mercy",
@@ -1467,7 +1591,8 @@
   "end": 20.3,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Milestones (New)",
@@ -1481,7 +1606,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Misterioso",
@@ -1495,7 +1621,8 @@
   "end": 23.7,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Misty",
@@ -1509,7 +1636,8 @@
   "end": 20.3,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Moanin'",
@@ -1523,7 +1651,8 @@
   "end": 60.7,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Moment's Notice",
@@ -1537,7 +1666,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Monk's Mood",
@@ -1551,7 +1681,8 @@
   "end": 36.7,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Mood Indigo",
@@ -1565,7 +1696,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Moose The Mooche",
@@ -1579,21 +1711,24 @@
   "end": 26.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "More Than You Know",
-  "artist": "Billie Holiday",
+  "artist": "Barney Kessel",
   "recording": "",
-  "videoId": "z1uvy__AxJc",
-  "ytTitle": "More Than You Know (Take 2)",
-  "channel": "Billie Holiday - Topic",
-  "duration": 184,
-  "start": 1.8,
-  "end": 19.8,
-  "verified": true,
-  "needsReview": false,
-  "startConfidence": "verified"
+  "videoId": "UNsx1l-Vssc",
+  "ytTitle": "More Than You Know",
+  "channel": "Barney Kessel - Topic",
+  "duration": 252,
+  "start": 32.7,
+  "end": 52.7,
+  "verified": false,
+  "needsReview": true,
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "z1uvy__AxJc"
  },
  {
   "title": "Mr. P.C.",
@@ -1607,7 +1742,8 @@
   "end": 31.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "My Favorite Things",
@@ -1621,7 +1757,8 @@
   "end": 39.9,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "My Foolish Heart",
@@ -1635,21 +1772,24 @@
   "end": 23.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "My Funny Valentine",
-  "artist": "Chet Baker",
-  "recording": "Chet Baker Sings (1954)",
-  "videoId": "ni9Cp9mOOOg",
-  "ytTitle": "My Funny Valentine",
-  "channel": "Chet Baker - Topic",
-  "duration": 141,
-  "start": 0,
-  "end": 18,
+  "artist": "Miles Davis",
+  "recording": "",
+  "videoId": "V1cE_FRl-qA",
+  "ytTitle": "Miles Davis - My Funny Valentine (Official Visualizer) - From MILES '56",
+  "channel": "Miles Davis",
+  "duration": 365,
+  "start": 15.0,
+  "end": 35.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "ni9Cp9mOOOg"
  },
  {
   "title": "My Romance",
@@ -1663,7 +1803,8 @@
   "end": 69.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Naima",
@@ -1677,7 +1818,8 @@
   "end": 35.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Nardis",
@@ -1691,21 +1833,24 @@
   "end": 54.4,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Nearness Of You, The",
-  "artist": "Ella Fitzgerald",
+  "artist": "Oscar Peterson",
   "recording": "",
-  "videoId": "OeYbJIi86OM",
-  "ytTitle": "Ella Fitzgerald - The Nearness of You",
-  "channel": "Jazz Everyday!",
-  "duration": 347,
-  "start": 12.8,
-  "end": 30.8,
-  "verified": true,
-  "needsReview": false,
-  "startConfidence": "verified"
+  "videoId": "dDQt3eni12o",
+  "ytTitle": "The Nearness Of You",
+  "channel": "Oscar Peterson Trio - Topic",
+  "duration": 194,
+  "start": 0,
+  "end": 18,
+  "verified": false,
+  "needsReview": true,
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "OeYbJIi86OM"
  },
  {
   "title": "Nefertiti",
@@ -1719,7 +1864,8 @@
   "end": 52.3,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Nica's Dream",
@@ -1733,21 +1879,24 @@
   "end": 22.6,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Night And Day",
-  "artist": "Frank Sinatra",
+  "artist": "Stan Getz",
   "recording": "",
-  "videoId": "E10L8G67ozU",
-  "ytTitle": "Frank Sinatra - Night And Day (1957 version)",
-  "channel": "JJ Leppard -MasTA",
-  "duration": 243,
-  "start": 7.4,
-  "end": 25.4,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "RT3ZmSwXUSM",
+  "ytTitle": "Night And Day",
+  "channel": "Stan Getz - Topic",
+  "duration": 406,
+  "start": 7.9,
+  "end": 25.9,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "E10L8G67ozU"
  },
  {
   "title": "Now's The Time",
@@ -1761,35 +1910,40 @@
   "end": 23.9,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Oh, Lady Be Good",
-  "artist": "Ella Fitzgerald",
+  "artist": "Kenny Burrell",
   "recording": "",
-  "videoId": "Fu8XYnbRiDA",
-  "ytTitle": "Lady Be Good",
-  "channel": "Ella Fitzgerald - Topic",
-  "duration": 195,
-  "start": 27.8,
-  "end": 45.8,
-  "verified": true,
-  "needsReview": false,
-  "startConfidence": "verified"
+  "videoId": "oHrXz7NqVlg",
+  "ytTitle": "Lady Be Good (Live At Five Spot Café, NY, 1959 / Remastered 1999/Rudy Van Gelder Edition)",
+  "channel": "Kenny Burrell - Topic",
+  "duration": 598,
+  "start": 20.0,
+  "end": 38.0,
+  "verified": false,
+  "needsReview": true,
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "Fu8XYnbRiDA"
  },
  {
   "title": "Ol' Man River",
-  "artist": "Paul Robeson",
+  "artist": "Oscar Peterson",
   "recording": "",
-  "videoId": "NnmEgmugnCg",
-  "ytTitle": "Paul Robeson 'Ol' Man River' 1928 78 rpm",
-  "channel": "OldiesAL",
-  "duration": 177,
-  "start": 102.1,
-  "end": 120.1,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "4OZg7Y0WD8o",
+  "ytTitle": "Ol Man River",
+  "channel": "Oscar Peterson Trio - Topic",
+  "duration": 203,
+  "start": 20.4,
+  "end": 38.4,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "NnmEgmugnCg"
  },
  {
   "title": "Oleo",
@@ -1803,7 +1957,8 @@
   "end": 23.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "On Green Dolphin Street",
@@ -1817,7 +1972,8 @@
   "end": 84.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "One Note Samba",
@@ -1831,7 +1987,8 @@
   "end": 93.6,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Ornithology",
@@ -1845,7 +2002,8 @@
   "end": 22.0,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Pannonica",
@@ -1859,7 +2017,8 @@
   "end": 19.3,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Peace",
@@ -1873,7 +2032,8 @@
   "end": 67.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Pent Up House",
@@ -1887,7 +2047,8 @@
   "end": 37.1,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Perdido",
@@ -1901,7 +2062,8 @@
   "end": 70.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Poinciana",
@@ -1915,7 +2077,8 @@
   "end": 75.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Polkadots And Moonbeams",
@@ -1929,7 +2092,8 @@
   "end": 33.9,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Recordame",
@@ -1943,7 +2107,8 @@
   "end": 20,
   "needsReview": true,
   "verified": false,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Rhythm-a-ning",
@@ -1957,7 +2122,8 @@
   "end": 50.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Round Midnight",
@@ -1971,7 +2137,8 @@
   "end": 50.1,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Ruby, My Dear",
@@ -1985,21 +2152,24 @@
   "end": 27.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "S' Wonderful",
-  "artist": "Ella Fitzgerald",
+  "artist": "Art Tatum",
   "recording": "",
-  "videoId": "ow4Qj0mjZMo",
-  "ytTitle": "Ella Fitzgerald ft Nelson Riddle & His Orchestra - 'S Wonderful (Verve Records 1959)",
-  "channel": "RoundMidnightTV",
-  "duration": 213,
-  "start": 54.0,
-  "end": 72.0,
+  "videoId": "fK3m6ViD74k",
+  "ytTitle": "S'Wonderful",
+  "channel": "Art Tatum - Topic",
+  "duration": 197,
+  "start": 22.8,
+  "end": 40.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "ow4Qj0mjZMo"
  },
  {
   "title": "Salt Peanuts",
@@ -2013,7 +2183,8 @@
   "end": 26.5,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Sandu",
@@ -2027,7 +2198,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Satin Doll",
@@ -2041,7 +2213,8 @@
   "end": 93.0,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Scrapple From The Apple",
@@ -2055,21 +2228,24 @@
   "end": 37.6,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Secret Love",
-  "artist": "Doris Day",
+  "artist": "Eddie Higgins",
   "recording": "",
-  "videoId": "tTS7MnOxeck",
-  "ytTitle": "Secret Love (78 rpm Version)",
-  "channel": "Doris Day - Topic",
-  "duration": 218,
-  "start": 43.4,
-  "end": 61.4,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "fcdmmC7xiRQ",
+  "ytTitle": "Secret Love",
+  "channel": "Eddie Higgins - Topic",
+  "duration": 271,
+  "start": 25.0,
+  "end": 43.0,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "tTS7MnOxeck"
  },
  {
   "title": "Seven Steps To Heaven",
@@ -2083,7 +2259,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Shadow Of Your Smile, The",
@@ -2097,7 +2274,8 @@
   "end": 33.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Sidewinder",
@@ -2111,7 +2289,8 @@
   "end": 20,
   "needsReview": true,
   "verified": false,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Sister Sadie",
@@ -2125,21 +2304,24 @@
   "end": 28.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Skylark",
-  "artist": "Ella Fitzgerald",
+  "artist": "Sonny Rollins",
   "recording": "",
-  "videoId": "oDnStrx4g9M",
-  "ytTitle": "Ella Fitzgerald - Skylark",
-  "channel": "87cyberman",
-  "duration": 193,
-  "start": 36.4,
-  "end": 54.4,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "9ErDz7V2U00",
+  "ytTitle": "Skylark",
+  "channel": "Sonny Rollins - Topic",
+  "duration": 621,
+  "start": 41.0,
+  "end": 59.0,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "oDnStrx4g9M"
  },
  {
   "title": "So What",
@@ -2153,7 +2335,8 @@
   "end": 51,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Softly, As In A Morning Sunrise",
@@ -2167,7 +2350,8 @@
   "end": 18.5,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Solar",
@@ -2181,21 +2365,24 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Somebody Loves Me",
-  "artist": "Ella Fitzgerald",
+  "artist": "Lester Young",
   "recording": "",
-  "videoId": "MbTMIL_S6IE",
-  "ytTitle": "Somebody Loves Me (Live At Carnegie Hall/1949)",
-  "channel": "Ella Fitzgerald - Topic",
-  "duration": 115,
-  "start": 5.2,
-  "end": 23.2,
+  "videoId": "hS5aykpA1ZA",
+  "ytTitle": "Somebody Loves Me",
+  "channel": "Lester Young - Topic",
+  "duration": 235,
+  "start": 5.7,
+  "end": 23.7,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "MbTMIL_S6IE"
  },
  {
   "title": "Someday My Prince Will Come",
@@ -2209,21 +2396,24 @@
   "end": 56.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Someone To Watch Over Me",
-  "artist": "Ella Fitzgerald",
+  "artist": "Sonny Rollins",
   "recording": "",
-  "videoId": "KYQBBokw6dU",
-  "ytTitle": "Ella Fitzgerald ft Nelson Riddle Orchestra - Someone To Watch Over Me (Verve Records 1959)",
-  "channel": "RoundMidnightTV",
-  "duration": 275,
-  "start": 70.7,
-  "end": 90.7,
+  "videoId": "smmkQVme62g",
+  "ytTitle": "Sonny Rollins - Someone To Watch Over Me (Official Audio)",
+  "channel": "Sonny Rollins",
+  "duration": 579,
+  "start": 20.6,
+  "end": 40.6,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "KYQBBokw6dU"
  },
  {
   "title": "Song For My Father",
@@ -2237,7 +2427,8 @@
   "end": 25.8,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Sophisticated Lady",
@@ -2251,7 +2442,8 @@
   "end": 37.8,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Spring Is Here",
@@ -2265,7 +2457,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "St. Thomas",
@@ -2279,7 +2472,8 @@
   "end": 18.7,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Stella By Starlight",
@@ -2293,7 +2487,8 @@
   "end": 28.0,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Stolen Moments",
@@ -2307,7 +2502,8 @@
   "end": 25.4,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Stompin' At The Savoy",
@@ -2321,7 +2517,8 @@
   "end": 25.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Straight No Chaser",
@@ -2335,7 +2532,8 @@
   "end": 52.3,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Summertime",
@@ -2349,21 +2547,24 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Sweet Georgia Brown",
-  "artist": "Ella Fitzgerald & Duke Ellington orch.",
+  "artist": "Wynton Marsalis",
   "recording": "",
-  "videoId": "5SaFp_I7-N4",
-  "ytTitle": "Ella Fitzgerald & Duke Ellington orch. - Sweet Georgia Brown",
-  "channel": "bessjazz",
-  "duration": 195,
-  "start": 51.8,
-  "end": 69.8,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "3cq5MFxpmL4",
+  "ytTitle": "Sweet Georgia Brown - Wynton Marsalis with Dan Nimmer",
+  "channel": "Wynton Marsalis",
+  "duration": 325,
+  "start": 17.8,
+  "end": 35.8,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "5SaFp_I7-N4"
  },
  {
   "title": "Take Five",
@@ -2377,7 +2578,8 @@
   "end": 38.2,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Take The A Train",
@@ -2391,7 +2593,8 @@
   "end": 23.7,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Tea For Two",
@@ -2405,49 +2608,56 @@
   "end": 20.2,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "There Will Never Be Another You",
-  "artist": "Chet Baker",
+  "artist": "Lester Young",
   "recording": "",
-  "videoId": "3xpcBx1Gm-c",
-  "ytTitle": "Chet Baker - There Will Never Be Another You",
-  "channel": "Florian Haug",
-  "duration": 181,
-  "start": 63.1,
-  "end": 81.1,
+  "videoId": "n6YGxRxhtIA",
+  "ytTitle": "There Will Never Be Another You",
+  "channel": "Lester Young - Topic",
+  "duration": 218,
+  "start": 11.1,
+  "end": 29.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "3xpcBx1Gm-c"
  },
  {
   "title": "They Can't Take That Away From Me",
-  "artist": "Louis Armstrong",
+  "artist": "Oscar Peterson",
   "recording": "",
-  "videoId": "_hKWbjBE7iU",
-  "ytTitle": "Ella Fitzgerald, Louis Armstrong - They Can't Take That Away From Me (Audio)",
-  "channel": "LouisArmstrongVEVO",
-  "duration": 278,
-  "start": 8.7,
-  "end": 26.7,
+  "videoId": "27dl8unJ420",
+  "ytTitle": "They Can't Take That Away From Me",
+  "channel": "Oscar Peterson Trio - Topic",
+  "duration": 162,
+  "start": 9.1,
+  "end": 27.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "_hKWbjBE7iU"
  },
  {
   "title": "Triste",
-  "artist": "Antonio Carlos Jobim",
+  "artist": "Oscar Peterson",
   "recording": "",
-  "videoId": "Mk3HPNwXJe0",
+  "videoId": "LDNewDGcGTQ",
   "ytTitle": "Triste",
-  "channel": "Antonio Carlos Jobim - Topic",
-  "duration": 159,
-  "start": 15.2,
-  "end": 33.2,
-  "verified": true,
-  "needsReview": false,
-  "startConfidence": "verified"
+  "channel": "Oscar Peterson Trio - Topic",
+  "duration": 321,
+  "start": 20.9,
+  "end": 38.9,
+  "verified": false,
+  "needsReview": true,
+  "startConfidence": "probable",
+  "vocals": false,
+  "replaces": "Mk3HPNwXJe0"
  },
  {
   "title": "Tune Up",
@@ -2461,7 +2671,8 @@
   "end": 20.9,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Valse Hot",
@@ -2475,7 +2686,8 @@
   "end": 18,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Very Early",
@@ -2489,7 +2701,8 @@
   "end": 18,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Waltz For Debby",
@@ -2503,7 +2716,8 @@
   "end": 87.2,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "Watermelon Man",
@@ -2517,7 +2731,8 @@
   "end": 33.7,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Wave",
@@ -2531,7 +2746,8 @@
   "end": 49.9,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Well You Needn't",
@@ -2545,7 +2761,8 @@
   "end": 21.7,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "What Is This Thing Called Love",
@@ -2559,21 +2776,24 @@
   "end": 21.3,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "What's New",
-  "artist": "Ella Fitzgerald",
+  "artist": "Bill Evans",
   "recording": "",
-  "videoId": "_n741-bgvUY",
-  "ytTitle": "What's New",
-  "channel": "Ella Fitzgerald - Topic",
-  "duration": 188,
-  "start": 52.5,
-  "end": 70.5,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "05o9g9Xdowk",
+  "ytTitle": "What's New - Bill Evans",
+  "channel": "All Evans",
+  "duration": 292,
+  "start": 17.4,
+  "end": 35.4,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "_n741-bgvUY"
  },
  {
   "title": "When I Fall In Love",
@@ -2587,7 +2807,8 @@
   "end": 18.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Whisper Not",
@@ -2601,35 +2822,40 @@
   "end": 31.1,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Who's Sorry Now?",
-  "artist": "Connie Francis",
+  "artist": "Chet Atkins",
   "recording": "",
-  "videoId": "3yXHjlkrDjs",
-  "ytTitle": "1958 HITS ARCHIVE: Who’s Sorry Now - Connie Francis (a #2 record)",
-  "channel": "The45Prof",
-  "duration": 137,
-  "start": 31.4,
-  "end": 49.4,
+  "videoId": "DUlTvL7zgpk",
+  "ytTitle": "Who's Sorry Now",
+  "channel": "Chet Atkins - Topic",
+  "duration": 130,
+  "start": 5.9,
+  "end": 23.9,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "unconfirmed",
+  "vocals": false,
+  "replaces": "3yXHjlkrDjs"
  },
  {
   "title": "Willow Weep For Me",
-  "artist": "Ella Fitzgerald",
+  "artist": "Art Tatum",
   "recording": "",
-  "videoId": "0tKgZPN9gKE",
-  "ytTitle": "Willow Weep for Me",
-  "channel": "Ella Fitzgerald - Topic",
-  "duration": 261,
-  "start": 19.1,
-  "end": 37.1,
+  "videoId": "gAvcJ7y3iBc",
+  "ytTitle": "Willow Weep For Me (Album Version)",
+  "channel": "Art Tatum - Topic",
+  "duration": 271,
+  "start": 8.3,
+  "end": 26.3,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "0tKgZPN9gKE"
  },
  {
   "title": "Witch Hunt",
@@ -2643,7 +2869,8 @@
   "end": 20,
   "needsReview": true,
   "verified": false,
-  "startConfidence": "unconfirmed"
+  "startConfidence": "unconfirmed",
+  "vocals": false
  },
  {
   "title": "Work Song",
@@ -2657,7 +2884,8 @@
   "end": 22.2,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "Yardbird Suite",
@@ -2671,7 +2899,8 @@
   "end": 26.3,
   "verified": true,
   "needsReview": false,
-  "startConfidence": "verified"
+  "startConfidence": "verified",
+  "vocals": false
  },
  {
   "title": "You Don't Know What Love Is",
@@ -2685,20 +2914,23 @@
   "end": 19.6,
   "verified": false,
   "needsReview": true,
-  "startConfidence": "probable"
+  "startConfidence": "probable",
+  "vocals": false
  },
  {
   "title": "You Go To My Head",
-  "artist": "Billie Holiday",
+  "artist": "Bill Evans",
   "recording": "",
-  "videoId": "jyuZnm4D3l4",
-  "ytTitle": "You Go to My Head",
-  "channel": "Billie Holiday - Topic",
-  "duration": 177,
-  "start": 6.8,
-  "end": 24.8,
-  "verified": false,
-  "needsReview": true,
-  "startConfidence": "probable"
+  "videoId": "Z7_GcN-l5nw",
+  "ytTitle": "Bill Evans Quintet - You Go To My Head (Official Visualizer)",
+  "channel": "Bill Evans",
+  "duration": 302,
+  "start": 20.8,
+  "end": 38.8,
+  "verified": true,
+  "needsReview": false,
+  "startConfidence": "verified",
+  "vocals": false,
+  "replaces": "jyuZnm4D3l4"
  }
 ]

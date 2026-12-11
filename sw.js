@@ -1,5 +1,5 @@
 // Service worker: offline app shell + data. YouTube and other cross-origin requests always go to the network.
-const VERSION = 'jt-v4';
+const VERSION = 'jt-v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/music.js', 'js/audio.js', 'js/keyboard.js', 'js/srs.js', 'js/ui.js', 'js/importers.js', 'js/yt.js', 'js/titles.js', 'js/feedback.js', 'js/distractors.js', 'js/pool.js',

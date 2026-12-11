@@ -54,8 +54,9 @@ export function newTune(title, now = Date.now()) {
   return { title, added: now, introduced: false, introTick: null, m: 0, correct: 0, n: 0, misses: 0, lastTick: null, refTick: null, refAt: null, refKind: null, lastSeen: 0, retryTick: null };
 }
 export const isLearned = (t, cfg = DEFAULTS) => t.m >= cfg.learnedAt;
-export function stats(pool, cfg = DEFAULTS) {
-  const ts = pool.order.map((k) => pool.tunes[k]);
+/** availKeys (optional Set): tunes without a playable clip are ignored in the counts. */
+export function stats(pool, cfg = DEFAULTS, availKeys = null) {
+  const ts = pool.order.filter((k) => !availKeys || availKeys.has(k)).map((k) => pool.tunes[k]);
   const learned = ts.filter((t) => isLearned(t, cfg)).length;
   const intro = ts.filter((t) => t.introduced && !isLearned(t, cfg)).length;
   const fresh = ts.filter((t) => !t.introduced).length;
@@ -105,14 +106,27 @@ export function addNext(pool, avail, n = 1) {
   return added;
 }
 /** How many tunes to add right now (0–3) based on how many unlearned remain. */
-export function growthCount(pool, cfg = DEFAULTS) {
-  const un = stats(pool, cfg).unlearned;
+export function growthCount(pool, cfg = DEFAULTS, availKeys = null) {
+  const un = stats(pool, cfg, availKeys).unlearned;
   if (un >= cfg.growBelow) return 0;
   return un <= 3 ? 3 : un <= 5 ? 2 : 1;
 }
 export function maybeGrow(pool, avail, cfg = DEFAULTS) {
-  const n = growthCount(pool, cfg);
+  const n = growthCount(pool, cfg, new Set(avail.keys()));
   return n ? addNext(pool, avail, n) : [];
+}
+
+/** A tune that lost its clip (clip set changed, or every clip for it is unplayable) is swapped for the next tune in the growth order
+ *  — but only if it was never introduced (no progress to lose). Introduced tunes keep their mastery and simply wait for a clip. */
+export function pruneUnavailable(pool, avail) {
+  const removed = [];
+  for (const k of [...pool.order]) {
+    const t = pool.tunes[k];
+    if (!avail.has(k) && !t.introduced) { pool.order.splice(pool.order.indexOf(k), 1); delete pool.tunes[k]; removed.push(t.title); }
+  }
+  const added = removed.length ? addNext(pool, avail, removed.length) : [];
+  if (removed.length) pool.grown = Math.max(0, (pool.grown || 0) - removed.length);
+  return { removed, added };
 }
 
 // ---------- scheduling ----------

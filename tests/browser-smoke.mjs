@@ -122,6 +122,19 @@ for (const [w, hgt] of [[390, 844], [430, 932]]) {
     await tap('#settingsBtn'); await page.waitForSelector('dialog[open]'); await shot('19-standards-settings'); await tap('#sheetClose'); await sleep(300);
     const mig = await page.evaluate(() => JSON.parse(localStorage.getItem('jazzTrainer.v1')).settings.standards);
     if (mig.mode !== 'pool' || mig.v !== 3) throw new Error('old settings should migrate to pool mode: ' + JSON.stringify(mig));
+    // --- clip swap (vocal → instrumental): per-clip stats move to the new clip, pool mastery is kept, nothing breaks
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('jazzTrainer.v1'));
+      s.items['yt:JYuyWrkwpok'] = { box: 2, n: 5, c: 4, streak: 2, last: Date.now(), due: 0, lastWrong: 0, label: 'Fly Me To The Moon', q: 'standards' };
+      const k = 'flymetothemoon'; const p = s.pool;
+      if (!p.tunes[k]) { p.tunes[k] = { title: 'Fly Me To The Moon', added: 1, introduced: true, introTick: 1, m: 2, correct: 2, n: 3, misses: 1, lastTick: 1, refTick: 1, refAt: 1, refKind: 'count', lastSeen: 1, retryTick: null }; p.order.push(k); }
+      else { p.tunes[k].m = 2; p.tunes[k].introduced = true; }
+      localStorage.setItem('jazzTrainer.v1', JSON.stringify(s));
+    });
+    await page.reload({ waitUntil: 'networkidle2' }); await page.waitForSelector('.pool-card');
+    const mig2 = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('jazzTrainer.v1')); return { oldGone: !s.items['yt:JYuyWrkwpok'], moved: !!s.items['yt:kd38tLiNRV4'], m: s.pool.tunes.flymetothemoon && s.pool.tunes.flymetothemoon.m }; });
+    if (!mig2.oldGone || !mig2.moved || mig2.m !== 2) throw new Error('clip swap migration failed: ' + JSON.stringify(mig2));
+    results.push(`${tag}: clip swap keeps stats + pool mastery ${JSON.stringify(mig2)}`);
     results.push(`${tag}: pool mode OK (answer mode ${typeSeg}, suggestions for "blu": ${poolSugg.join(', ')})`);
     await page.evaluate(() => [...document.querySelectorAll('.btn.block')].find((b) => /Clips/.test(b.textContent)).click()); await page.waitForSelector('dialog[open]'); await shot('13-library'); await tap('#sheetClose');
     // --- stats

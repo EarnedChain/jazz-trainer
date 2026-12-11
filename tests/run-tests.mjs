@@ -279,6 +279,14 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
     if (c.verified) ok(!c.needsReview, 'verified clips are not marked for review: ' + c.title);
   }
   ok(clips.length >= 110, 'at least 110 clips, have ' + clips.length);
+  // vocals flag: every clip says whether the clipped section has singing; replacements point at the recording they replaced
+  for (const c of clips) {
+    eq(typeof c.vocals, 'boolean', 'vocals flag present: ' + c.title);
+    if (c.replaces) ok(/^[\w-]{11}$/.test(c.replaces) && c.replaces !== c.videoId, 'replaces is an old video id: ' + c.title);
+  }
+  ok(clips.filter((c) => c.replaces).length >= 30, 'vocal clips were replaced with instrumentals');
+  const oldClips = JSON.parse(fs.readFileSync(new URL('./fixtures/clips-v3-titles.json', import.meta.url)));
+  for (const t of oldClips) ok(titles.has(normTitle(t)), 'no tune was removed from the clip set: ' + t);
   // every previously synth-only public-domain tune now has a recording clip
   for (const s of pd) ok(titles.has(normTitle(s.title)), 'public-domain tune has a YouTube clip: ' + s.title);
 }
@@ -400,6 +408,37 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   const rt = JSON.parse(JSON.stringify(pool)); eq(PL.stats(rt), PL.stats(pool), 'pool survives JSON round trip');
   // popularity list: enough of it maps to real clips
   ok(PL.POPULAR.filter((t) => av.has(PL.keyOf(t))).length >= 60, 'popularity list maps to many clips');
+}
+
+// ---- tunes that lose their clip / clips that carry the vocals flag
+{
+  const mkClip = (title, extra = {}) => ({ title, artist: 'X', videoId: 'aaaaaaaaaa' + title.length, verified: true, vocals: false, ...extra });
+  const base = ['Autumn Leaves', 'Blue Bossa', 'Misty', 'Satin Doll', 'So What', 'Solar', 'Four', 'Oleo', 'Tune Up', 'Nardis', 'Footprints', 'Take Five'].map((t) => mkClip(t));
+  // clips marked vocals:true are still available and still quizzed (no exclusion)
+  const avV = PL.availableTunes([...base, mkClip('Skylark', { vocals: true, videoId: 'vvvvvvvvvvv' })]);
+  ok(avV.has(PL.keyOf('Skylark')), 'a clip flagged vocals:true is still offered');
+  const pV = PL.newPool(3); PL.addTune(pV, avV.get(PL.keyOf('Skylark'))); PL.markIntroduced(pV, PL.keyOf('Skylark'));
+  eq(PL.pickNext(pV, new Set(avV.keys())).key, PL.keyOf('Skylark'), 'vocals:true tune is quizzed');
+  // a never-heard tune that lost its clip is swapped for the next tune in the growth order
+  const av = PL.availableTunes(base); const p = PL.newPool(4); PL.fillStart(p, av, 4);
+  const gone = p.order[1]; const heard = p.order[0]; PL.markIntroduced(p, heard); p.tunes[heard].m = 2;
+  const av2 = new Map(av); av2.delete(gone); av2.delete(heard);       // both lose their clip
+  const r = PL.pruneUnavailable(p, av2);
+  eq(r.removed.length, 1, 'only the never-introduced tune is removed'); ok(!p.tunes[gone] && p.order.indexOf(gone) < 0, 'removed tune is gone from the pool');
+  eq(r.added.length, 1, 'replacement tune added'); ok(p.order.every((k) => k === heard || av2.has(k)), 'replacement has a clip');
+  eq(p.tunes[heard].m, 2, 'an introduced tune keeps its mastery while its clip is missing');
+  // …and it does not break scheduling or growth
+  for (let i = 0; i < 30; i++) { const nx = PL.pickNext(p, new Set(av2.keys())); ok(!nx || nx.key !== heard, 'tune without a clip is never picked'); if (nx) { if (nx.type === 'intro') PL.markIntroduced(p, nx.key); else PL.recordAnswer(p, nx.key, true); } }
+  eq(PL.stats(p, PL.DEFAULTS, new Set(av2.keys())).total, p.order.length - 1, 'stats ignore tunes without a clip');
+  // when the clip comes back (replacement recording with the same title), the tune keeps its mastery
+  const av3 = PL.availableTunes([...base.filter((c) => c.title !== 'Autumn Leaves'), mkClip('Autumn Leaves', { videoId: 'newrecording1' })]);
+  ok(av3.get(PL.keyOf('Autumn Leaves')).clip.videoId === 'newrecording1', 'swapped recording is picked up under the same tune key');
+  const q = PL.newPool(2); PL.addTune(q, av.get(PL.keyOf('Autumn Leaves'))); q.tunes[PL.keyOf('Autumn Leaves')].m = 2; q.tunes[PL.keyOf('Autumn Leaves')].introduced = true;
+  PL.pruneUnavailable(q, av3); eq(q.tunes[PL.keyOf('Autumn Leaves')].m, 2, 'mastery survives a recording swap (pool is keyed by tune title)');
+  // growth is not blocked by tunes that have no clip
+  const g = PL.newPool(15); PL.fillStart(g, PL.availableTunes([...base]), 12);
+  const keysAll = new Set(PL.availableTunes(base).keys()); const some = [...keysAll];
+  eq(PL.growthCount(g, PL.DEFAULTS, new Set(some.slice(0, 5))), 2, 'only tunes with clips count as unlearned');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

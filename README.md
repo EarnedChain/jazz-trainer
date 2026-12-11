@@ -80,4 +80,5 @@ tests/                unit tests and browser smoke test
 
 * **Titles**: from the iReal Pro forum thread "Jazz 1460 Standards – Individual Songs" (forums.irealpro.com/threads/jazz-1460-standards-individual-songs.27435). Only the title, composer, style and key were taken from each chart link. No chord charts are included.
 * **Melodies**: only US public-domain songs (published in 1930 or earlier). Notes and chords come from the first 8 bars of the refrain in the [OpenEWLD](https://github.com/00sapo/OpenEWLD) public-domain lead-sheet dataset (a subset of Wikifonia). OpenEWLD's own "public domain" rule is based on authors' death dates, so the app also filters by publication year, 1930 or earlier.
+* **Vocals**: every clip has a `vocals` flag (checked on the clipped section with a Demucs vocal stem plus a PANNs singing/speech tagger). Clips with `vocals: true` stay in the quiz and just show a small 🎤 badge. A swapped recording carries `replaces: <old video id>` so per-clip stats move over.
 * **Copyrighted standards**: these are never transcribed. They only play as YouTube clips through YouTube's official embedded player.
