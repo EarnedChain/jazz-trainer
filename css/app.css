@@ -122,6 +122,13 @@ main { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 62px); }
 .player .cover { position: absolute; inset: 0; z-index: 2; background: radial-gradient(circle at 30% 20%, #2a2f3b, #0b0c10); display: grid; place-items: center; text-align: center; color: #cfd5e0; pointer-events: none; transition: opacity .3s; padding: 10px; }
 .player .cover b { font-size: 40px; display: block; }
 .player.revealed .cover { opacity: 0; }
+/* Apple Music preview: audio only, so the player box is a short card instead of a 16:9 video area */
+.player.apple { aspect-ratio: auto; min-height: 0; height: 120px; }
+.player.apple > div:not(.cover) { display: none; }
+.player.apple.revealed .cover { opacity: 1; }
+.player.revealed .cv-hide, .player:not(.revealed) .cv-show, .player.apple .cv-tap { display: none; }
+.player:not(.apple) .cv-show { display: none; }
+
 .synth-viz { height: 64px; display: flex; align-items: flex-end; gap: 3px; margin: 10px 0; }
 .synth-viz i { flex: 1; background: var(--accent); opacity: .25; border-radius: 3px 3px 0 0; transition: opacity .1s; }
 .synth-viz i.on { opacity: 1; }

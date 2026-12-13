@@ -81,7 +81,9 @@ for (const [w, hgt] of [[390, 844], [430, 932]]) {
     if (!sugg.some((s) => /Autumn Leaves/.test(s))) throw new Error('autocomplete missing Autumn Leaves: ' + sugg.join('|'));
     await clickText('.btn', 'Check'); await page.waitForSelector('.feedback.show'); await sleep(800); await shot('12-standards-yt-answer');
     const iframe = await page.$('.player iframe');
-    results.push(`${tag}: full-mode youtube iframe ${iframe ? 'created' : 'MISSING'}`);
+    const appleAudio = await page.$eval('#jtApple', (a) => a.getAttribute('src') || '').catch(() => '');
+    if (!iframe && !/audio-ssl\.itunes\.apple\.com/.test(appleAudio)) throw new Error('full mode: neither a YouTube iframe nor an Apple preview was set up');
+    results.push(`${tag}: full-mode audio source: ${iframe ? 'youtube iframe created' : 'Apple preview set (no YouTube iframe needed)'}`);
     // --- learning pool (the default mode)
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('jazzTrainer.v1')); s.settings.standards = { yt: true, answer: 'mc' }; delete s.pool; localStorage.setItem('jazzTrainer.v1', JSON.stringify(s)); }); // old settings (no v/mode) must migrate to the pool
     await page.reload({ waitUntil: 'networkidle2' });

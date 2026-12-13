@@ -1,6 +1,7 @@
 import * as A from './audio.js';
 import * as S from './srs.js';
 import { ClipPlayer, parseYouTubeUrl, parseTime, fmtTime, loadApi } from './yt.js';
+import { TunePlayer, applyFor } from './apple.js';
 import { importFile, parseTextMelody, trimNotes } from './importers.js';
 import { displayTitle, normTitle, titleMatches } from './titles.js';
 import { pickDistractors } from './distractors.js';
@@ -8,14 +9,14 @@ import * as P from './pool.js';
 import { explainBlock } from './ui.js';
 import { h, toast, openSheet, closeSheet, toggleRow, segmented, shuffle, rand, setStreak, answerInput } from './ui.js';
 
-const DEF = { pd: false, yt: true, mine: false, answer: 'type', choices: 4, playChords: false, tempo: 1, skipFlagged: true, similar: true, mode: 'pool', startSize: 15 };
+const DEF = { pd: false, yt: true, mine: false, answer: 'type', choices: 4, playChords: false, tempo: 1, skipFlagged: true, similar: true, mode: 'pool', startSize: 15, source: 'apple' };
 let cfg, root, data = null, q = null, answered = false, player = null, ui = {};
 
 async function loadData() {
   if (data) return data;
-  const [list, pd, clips] = await Promise.all(['data/jazz1460.json', 'data/standards-pd.json', 'data/clips.json'].map((u) => fetch(u).then((r) => r.json())));
+  const [list, pd, clips, appleDoc] = await Promise.all(['data/jazz1460.json', 'data/standards-pd.json', 'data/clips.json', 'data/apple.json'].map((u) => fetch(u).then((r) => r.json()).catch((e) => { if (u.endsWith('apple.json')) return { tunes: {} }; throw e; })));
   const byNorm = new Map(); for (const x of list) if (!byNorm.has(normTitle(x.t))) byNorm.set(normTitle(x.t), x);
-  data = { list, pd, clips, byNorm, titles: [...new Set(list.map((x) => displayTitle(x.t)))].sort((a, b) => a.localeCompare(b)) };
+  data = { list, pd, clips, apple: (appleDoc && appleDoc.tunes) || {}, byNorm, titles: [...new Set(list.map((x) => displayTitle(x.t)))].sort((a, b) => a.localeCompare(b)) };
   migrateReplacedClips();
   return data;
 }
@@ -35,7 +36,7 @@ function migrateReplacedClips() {
 function overrides() { return S.load().clipOverrides; }
 function allClips() {
   const st = S.load(); const ov = overrides();
-  const bundled = data.clips.map((c) => ({ ...c, id: 'yt:' + c.videoId, bundled: true }));
+  const bundled = data.clips.map((c) => ({ ...c, id: 'yt:' + c.videoId, bundled: true, apple: data.apple[c.title] || null }));
   const user = st.userClips.map((c) => ({ ...c, id: 'uc:' + c.id, user: true }));
   return [...bundled, ...user].map((c) => ({ ...c, ...(ov[c.id] || {}) }));
 }
@@ -60,9 +61,10 @@ export async function mount(el) {
 export function unmount() { player && player.destroy(); player = null; A.stopAll(); }
 
 function build() {
+  if (player) { player.destroy(); player = null; } // its host element is about to be replaced
   root.innerHTML = '';
   ui.prompt = h('div', { class: 'prompt' });
-  ui.cover = h('div', { class: 'cover' }, h('div', {}, h('b', {}, '🎧'), h('span', { class: 'small' }, 'Listen — video hidden until you answer.'), h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'If it won’t start, tap here once.')));
+  ui.cover = h('div', { class: 'cover' }, h('div', {}, h('b', {}, '🎧'), h('span', { class: 'small cv-hide' }, 'Listen — the recording stays hidden until you answer.'), h('span', { class: 'small cv-show' }, 'Played from an Apple Music preview — tap ▶ to hear it again.'), h('div', { class: 'small muted cv-tap', style: { marginTop: '4px' } }, 'If it won’t start, tap here once.')));
   ui.ytHost = h('div', { class: 'player' }, ui.cover);
   ui.progress = h('div', { style: { height: '6px', borderRadius: '3px', background: 'var(--card2)', overflow: 'hidden', margin: '12px 0' } }, h('div', { style: { height: '100%', width: '0%', background: 'var(--accent)', transition: 'width .2s linear' } }));
   ui.synthBox = h('div', {}, h('div', { class: 'synth-viz', style: { justifyContent: 'center', alignItems: 'center', fontSize: '42px' } }, '🎹'), ui.progress);
@@ -101,20 +103,50 @@ function next(gesture = true) {
   ui.fb.className = 'feedback'; ui.fb.innerHTML = ''; ui.nextBtn.style.display = 'none';
   ui.prompt.innerHTML = ''; ui.prompt.append('Name that tune', h('small', {}, q.kind === 'yt' ? 'Recording clip — the head, ~15 s' : 'Melody played by the piano synth (start of the head)'));
   ui.meta.innerHTML = '';
-  ui.meta.append(h('span', { class: 'badge' }, q.kind === 'yt' ? 'YouTube clip' : q.id.startsWith('us:') ? 'Your snippet' : 'Public domain melody'));
-  if (q.kind === 'yt') { const vb = vocalBadge(q.clip); vb && ui.meta.append(vb); }
-  if (q.kind === 'yt' && q.clip.needsReview && !q.clip.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, (q.clip.startConfidence === 'probable' ? 'start probable' : 'start unverified')));
+  ui.meta.append(h('span', { class: 'badge' }, q.kind === 'yt' ? (applyFor(q.clip, audioSource()) ? 'Recording preview' : 'YouTube clip') : q.id.startsWith('us:') ? 'Your snippet' : 'Public domain melody'));
+  if (q.kind === 'yt') { const vb = vocalBadgeFor(q.clip); vb && ui.meta.append(vb); }
+  if (q.kind === 'yt') { const sb = startBadge(q.clip); sb && ui.meta.append(sb); }
   const it = S.load().items[q.id]; if (it && it.n) ui.meta.append(h('span', {}, `seen ${it.n}× · ${Math.round((100 * it.c) / it.n)}%`));
   ui.ytHost.classList.remove('revealed');
   ui.ytHost.style.display = q.kind === 'yt' ? '' : 'none';
   ui.synthBox.style.display = q.kind === 'yt' ? 'none' : '';
   setProgress(0);
   if (q.kind === 'yt') {
-    if (!player) player = new ClipPlayer(ui.ytHost, { onError: onYtError });
+    if (!player) player = mkPlayer();
     player.cue(q.clip).catch((e) => toast(e.message));
   }
   drawAnswer();
 }
+
+// Apple preview first (setting 'Apple previews'), YouTube clip when there is no preview or it fails to load/play.
+function audioSource() { return cfg.source === 'yt' ? 'yt' : 'apple'; }
+function mkPlayer() {
+  ui.ytHost.dataset.source = 'yt';
+  return new TunePlayer(ui.ytHost, {
+    onError: onYtError, getSource: audioSource,
+    onSource: (kind) => { if (ui.ytHost) { ui.ytHost.classList.toggle('apple', kind === 'apple'); ui.ytHost.dataset.source = kind; } },
+    onFallback: (why, wasPlaying) => {
+      if (why === 'gesture') return toast('Tap ▶ Play to start the audio', 3000);
+      if (wasPlaying) toast('Apple preview didn’t load — playing the YouTube clip instead. Tap ▶ Play if it doesn’t start.', 4500);
+    },
+  });
+}
+// what is playing, for the line shown after you answer. Never shown before the answer (it would give the tune away).
+function sourceArtist(c) { const ap = applyFor(c, audioSource()); return ap ? ap.artist : c.artist; }
+function metaOf(c) { const ap = (player && player.activeApple && player.activeApple()) || null; return ap ? `${ap.artist} — ${ap.track}` : `${c.artist}${c.recording ? ' — ' + c.recording : ''}`; }
+function sourceNote(c) {
+  const ap = player && player.activeApple && player.activeApple();
+  if (!ap) return h('div', { class: 'sub' }, h('a', { href: `https://www.youtube.com/watch?v=${c.videoId}&t=${Math.floor(c.start || 0)}s`, target: '_blank', rel: 'noopener' }, 'Open on YouTube'), ` · clip ${fmtTime(c.start)}–${fmtTime(c.end)}`);
+  return h('div', { class: 'sub' }, `Played: ${ap.artist} — “${ap.track}” (${ap.year}) · Apple Music preview from ${fmtTime(ap.start)} (${ap.coverage}) · `,
+    h('a', { href: `https://music.apple.com/us/song/${ap.id}`, target: '_blank', rel: 'noopener' }, 'Open in Apple Music'), ' · ',
+    h('a', { href: `https://www.youtube.com/watch?v=${c.videoId}&t=${Math.floor(c.start || 0)}s`, target: '_blank', rel: 'noopener' }, 'YouTube version'));
+}
+function startBadge(c) {
+  const ap = applyFor(c, audioSource());
+  if (ap) return ap.tier === 'probable' ? h('span', { class: 'badge warn', title: 'The head was found by matching the melody; it may start a moment off' }, 'start probable') : null;
+  return c.needsReview && !c.reviewed ? h('span', { class: 'badge warn' }, c.startConfidence === 'probable' ? 'start probable' : 'start unverified') : null;
+}
+const vocalBadgeFor = (c) => (applyFor(c, audioSource()) ? null : vocalBadge(c));
 
 function onYtError(code) {
   if (!q || q.kind !== 'yt') return;
@@ -191,6 +223,7 @@ function finish(correct, yours) {
   setStreak(S.load().quizzes.standards.streak);
   ui.fb.className = 'feedback show ' + (correct ? 'good' : 'bad'); setTimeout(() => ui.nextBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); ui.fb.innerHTML = '';
   const title = displayTitle(q.title);
+  if (q.kind === 'yt') q.meta = metaOf(q.clip);
   const meta = [q.meta];
   if (q.kind === 'synth' && q.snippet.composer && !q.meta.includes(q.snippet.composer)) meta.push(q.snippet.composer);
   const ex = { correct, answer: title, parts: [], why: [] };
@@ -207,7 +240,7 @@ function finish(correct, yours) {
   if (q.kind === 'yt') {
     ui.ytHost.classList.add('revealed');
     const c = q.clip;
-    ui.fb.append(h('div', { class: 'sub' }, h('a', { href: `https://www.youtube.com/watch?v=${c.videoId}&t=${Math.floor(c.start || 0)}s`, target: '_blank', rel: 'noopener' }, 'Open on YouTube'), ` · clip ${fmtTime(c.start)}–${fmtTime(c.end)}`));
+    ui.fb.append(sourceNote(c));
     ui.fb.append(h('details', { class: 'why' }, h('summary', {}, 'Fix clip start/end or flag it'), clipEditor(c, () => {})));
   } else if (q.snippet.source) ui.fb.append(h('div', { class: 'sub' }, 'Source: ' + q.snippet.source));
   ui.fb.append(h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn', onclick: () => playCurrent() }, '▶ Listen again')));
@@ -223,7 +256,7 @@ function clipEditor(c, onSaved) {
   return h('div', { style: { marginTop: '10px' } },
     h('div', { class: 'row' },
       h('span', { class: 'small' }, 'Start'), st, h('span', { class: 'small' }, 'End'), en,
-      h('button', { class: 'btn', onclick: () => { const t = player && player.currentTime(); if (t != null) st.value = fmtTime(t); } }, '⟲ Now')),
+      h('button', { class: 'btn', onclick: () => { const t = player && player.currentTime(); if (t != null) st.value = fmtTime(t); else toast('Tap ▶ Test to play the YouTube clip first'); } }, '⟲ Now')),
     h('div', { class: 'row', style: { marginTop: '8px' } },
       h('button', { class: 'btn primary', onclick: () => {
         const s = parseTime(st.value), e = parseTime(en.value);
@@ -231,7 +264,7 @@ function clipEditor(c, onSaved) {
         Object.assign(ov(), { start: s, end: e, reviewed: true, flagged: false }); S.save();
         c.start = s; c.end = e; if (q && q.clip === c) player.cue(c); toast('Saved clip times'); onSaved && onSaved();
       } }, 'Save times'),
-      h('button', { class: 'btn', onclick: () => { const s = parseTime(st.value), e = parseTime(en.value); if (s == null) return; c.start = s; c.end = e; A.unlock(); player.cue(c); player.play(); } }, '▶ Test'),
+      h('button', { class: 'btn', onclick: () => { const s = parseTime(st.value), e = parseTime(en.value); if (s == null) return; c.start = s; c.end = e; A.unlock(); player.cue({ ...c, apple: null }); player.play(); } }, '▶ Test'),
       flagBtn));
 }
 
@@ -421,15 +454,15 @@ function nextPool(gesture) {
   if (!pk) { q = null; ui.prompt.textContent = 'No tunes with playable clips — add clips in “Clips & snippets”.'; return; }
   const a = av.get(pk.key), c = a.clip, t = ps.tunes[pk.key];
   q = { id: c.id, kind: 'yt', title: a.title, meta: `${c.artist}${c.recording ? ' — ' + c.recording : ''}`, clip: c, poolKey: pk.key, intro: pk.type === 'intro' };
-  if (!player) player = new ClipPlayer(ui.ytHost, { onError: onYtError });
+  if (!player) player = mkPlayer();
   player.cue(c).catch((e) => toast(e.message));
   if (q.intro) {
     const title = displayTitle(a.title);
     ui.prompt.append('New tune: ', h('span', { class: 'intro-title' }, title), h('small', {}, 'Listen, hum along, and remember the title — you’ll be quizzed on it soon.'));
     ui.ytHost.classList.add('revealed');
     ui.playRow.style.display = 'none';
-    ui.meta.append(h('span', { class: 'badge' }, '🆕 new'), ...[vocalBadge(c)].filter(Boolean), h('span', { class: 'small muted' }, [c.artist, tuneInfo(a.title)].filter(Boolean).join(' · ')));
-    if (c.needsReview && !c.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, c.startConfidence === 'probable' ? 'start probable' : 'start unverified'));
+    ui.meta.append(h('span', { class: 'badge' }, '🆕 new'), ...[vocalBadgeFor(c)].filter(Boolean), h('span', { class: 'small muted' }, [sourceArtist(c), tuneInfo(a.title)].filter(Boolean).join(' · ')));
+    { const sb = startBadge(c); sb && ui.meta.append(sb); }
     ui.mode.style.display = 'none';
     ui.ans.append(h('div', { class: 'row nowrap' },
       h('button', { class: 'btn big', style: { flex: 1 }, onclick: () => { A.unlock(); if (!player.play()) toast('Loading player… tap Replay again if it doesn’t start'); } }, '▶ Replay'),
@@ -441,8 +474,8 @@ function nextPool(gesture) {
   }
   ui.mode.style.display = '';
   ui.prompt.append('Name that tune', h('small', {}, 'Type the title — only tunes in your pool count'));
-  ui.meta.append(h('span', { class: 'badge' }, 'Pool'), ...[vocalBadge(c)].filter(Boolean), h('span', { class: 'small', title: 'Mastery' }, `${dots(t.m)}  ${t.m}/${P.DEFAULTS.learnedAt}`));
-  if (c.needsReview && !c.reviewed) ui.meta.append(h('span', { class: 'badge warn' }, c.startConfidence === 'probable' ? 'start probable' : 'start unverified'));
+  ui.meta.append(h('span', { class: 'badge' }, 'Pool'), ...[vocalBadgeFor(c)].filter(Boolean), h('span', { class: 'small', title: 'Mastery' }, `${dots(t.m)}  ${t.m}/${P.DEFAULTS.learnedAt}`));
+  { const sb = startBadge(c); sb && ui.meta.append(sb); }
   drawPoolAnswer();
   if (gesture) focusCard();
 }
@@ -495,6 +528,7 @@ function finishPool(correct, yours, typed) {
   setStreak(S.load().quizzes.standards.streak);
   const grown = P.maybeGrow(ps, av); S.save();
   const title = displayTitle(q.title), info = tuneInfo(q.title);
+  q.meta = metaOf(q.clip);
   const ex = { correct, answer: title, parts: [], why: [] };
   if (correct) {
     if (q.meta) ex.why.push(q.meta + (info ? ' · ' + info : ''));
@@ -528,7 +562,7 @@ function finishPool(correct, yours, typed) {
   }
   const c = q.clip;
   ui.ytHost.classList.add('revealed');
-  ui.fb.append(h('div', { class: 'sub' }, h('a', { href: `https://www.youtube.com/watch?v=${c.videoId}&t=${Math.floor(c.start || 0)}s`, target: '_blank', rel: 'noopener' }, 'Open on YouTube'), ` · clip ${fmtTime(c.start)}–${fmtTime(c.end)}`));
+  ui.fb.append(sourceNote(c));
   ui.fb.append(h('details', { class: 'why' }, h('summary', {}, 'Fix clip start/end or flag it'), clipEditor(c, () => {})));
   ui.fb.append(h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'btn', onclick: () => playCurrent() }, correct ? '▶ Listen again' : `▶ Hear ${title}`)));
   ui.nextBtn.style.display = '';
@@ -549,7 +583,7 @@ function openPoolSheet() {
     const li = h('li', {});
     if (!t.introduced) continue;
     li.append(
-      h('div', { class: 'grow' }, h('div', { class: 'ttl' }, displayTitle(t.title)), h('div', { class: 'small muted' }, `${a ? a.clip.artist : ''}${a ? ' · ' : ''}${t.correct}/${t.n} right`)),
+      h('div', { class: 'grow' }, h('div', { class: 'ttl' }, displayTitle(t.title)), h('div', { class: 'small muted' }, `${a ? sourceArtist(a.clip) : ''}${a ? ' · ' : ''}${t.correct}/${t.n} right`)),
       h('span', { class: 'badge' + (learned ? '' : ' warn') }, learned ? '✅ learned' : dots(t.m)),
       a ? h('button', { class: 'btn', style: { minWidth: '48px' }, 'aria-label': 'Play ' + displayTitle(t.title), onclick: () => { A.unlock(); if (player) { player.cue(a.clip); player.play(); } } }, '▶') : null);
     ul.append(li);
@@ -589,6 +623,9 @@ export function openSettings() {
     segmented([['pool', 'Learning pool'], ['full', 'Full 1,460']], cfg.mode, (v) => { cfg.mode = v; sv(); }),
     h('p', { class: 'small muted', style: { marginTop: 0 } }, 'Learning pool: a small set of tunes that grows as you learn them. Full 1,460: any tune with a clip, answers from the whole list.'),
     poolControls(),
+    h('div', { class: 'label' }, 'Audio source'),
+    segmented([['apple', 'Apple previews (YouTube fallback)'], ['yt', 'YouTube only']], audioSource(), (v) => { cfg.source = v; sv(); if (player) player.pause(); }),
+    h('p', { class: 'small muted', style: { marginTop: 0 } }, 'Apple previews: 30-second clips streamed from Apple Music, started at the melody — no ads. Tunes without a good preview, or a preview that won’t load, use the YouTube clip. YouTube only: always use the YouTube recordings.'),
     h('div', { class: 'label' }, 'Sources'),
     toggleRow('YouTube recording clips', cfg.yt, (v) => { cfg.yt = v; sv(); }, `${data ? allClips().filter((c) => !c.broken).length : ''} clips · needs internet`),
     toggleRow('Similar-sounding wrong answers', cfg.similar !== false, (v) => { cfg.similar = v; sv(); }, 'Same style, composer or key — harder'),

@@ -15,6 +15,8 @@ A personal, phone-first practice app for jazz piano, like Tenuto plus a few thin
   * **Head start times**: each clip's start was found by aligning the recording's audio against the tune's lead-sheet melody (chroma + dynamic time warping, cross-checked with a rigid sliding match; the lead sheets are only used offline for analysis and are not bundled). `startConfidence` is `verified` (98: both methods agree with a strong, unambiguous score), `probable` (weaker match) or `unconfirmed` (kept, with a "review" badge). This is automatic, not human-checked.
   * **Optional (off by default, Settings)**: the 22 public-domain synth melodies and "My snippets" (import a MIDI or MusicXML file, or type notes, e.g. `E4:1 F#4:1 G4:1 E4:1 | D4/h.`).
 * **Spaced repetition**: every item has its own record. Missed items come back sooner (Leitner boxes plus weighted random picks). There are streaks, a 14-day chart and a "needs work" list. Everything is stored in `localStorage` and can be exported/imported as JSON.
+  * **Apple Music previews (default audio source)**: for the ~163 tunes whose 30-second Apple preview catches the head (or its opening phrase) the quiz streams that preview, starting at the melody (offsets in `data/apple.json`, built by `tools/build-apple.mjs`). The other tunes, and any preview that fails to load or play, use the YouTube clip automatically. Settings → Audio source → **YouTube only** switches back to the old behavior. Nothing is hosted or cached: the app only stores Apple's preview URLs and streams them from Apple.
+  * Rollback: tag `youtube-only-backup` / branch `backup/youtube-only` hold the last YouTube-only version (jt-v5).
 * **PWA**: add it to your iPhone home screen and it works offline (YouTube clips still need internet).
 
 ## Run locally
@@ -55,7 +57,7 @@ When you ship an update, bump `VERSION` in `sw.js` so installed copies pick up t
 ## iPhone notes
 
 * Audio starts on your first tap; iOS doesn't allow sound before that. The app also plays a silent `<audio>` element and sets `navigator.audioSession.type = 'playback'`, so Web Audio is usually heard even with the ring/silent switch on. iOS doesn't always honour that, so if a quiz is silent, check the switch and the volume.
-* YouTube clips start from your tap on **Play** and use `playsinline`. If a clip won't start, tap the covered video box once.
+* Apple previews and YouTube clips both start from your tap on **Play** and use `playsinline`. If a clip won't start, tap the covered video box once.
 
 ## Files
 
@@ -69,9 +71,11 @@ js/keyboard.js        SVG keyboard     js/audio.js  Web Audio piano synth and iO
 js/srs.js             spaced repetition, stats, storage, export/import
 js/importers.js       text-note format, MIDI parser, MusicXML/.mxl parser
 js/yt.js              YouTube IFrame API wrapper (start/end window, gesture-safe play)
+js/apple.js           Apple preview player (HTML5 audio, seek-to-head, automatic YouTube fallback)
 js/view-*.js          the four screens
 data/jazz1460.json    1,460 titles (title, composer, style, key) from the iReal Pro "Jazz 1460" playlist
 data/standards-pd.json  public-domain melody snippets (notes + chords)
+data/apple.json       Apple preview URLs + head offsets (streamed, never hosted)
 data/clips.json       YouTube clips (title, videoId, start, end, artist, recording, verified, startConfidence, needsReview)
 tests/                unit tests and browser smoke test
 ```

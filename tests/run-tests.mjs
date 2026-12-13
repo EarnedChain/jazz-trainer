@@ -441,5 +441,82 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   eq(PL.growthCount(g, PL.DEFAULTS, new Set(some.slice(0, 5))), 2, 'only tunes with clips count as unlearned');
 }
 
+
+// ---- Apple Music previews (data/apple.json + js/apple.js)
+{
+  const apple = JSON.parse(fs.readFileSync(new URL('../data/apple.json', import.meta.url))).tunes;
+  const clips = JSON.parse(fs.readFileSync(new URL('../data/clips.json', import.meta.url)));
+  const titles = new Set(clips.map((c) => c.title));
+  const keys = Object.keys(apple);
+  ok(keys.length >= 150, 'at least 150 tunes have an Apple preview, have ' + keys.length);
+  for (const k of keys) {
+    const a = apple[k];
+    ok(titles.has(k), 'apple entry belongs to a clip title: ' + k);
+    ok(/^https:\/\/audio-ssl\.itunes\.apple\.com\/.+\.m4a$/.test(a.url), 'apple url is an https Apple preview: ' + k);
+    ok(a.start >= 0 && a.end > a.start && a.end - a.start >= 6 && a.end - a.start <= 20 && a.end <= 30.1, 'apple window 6-20 s inside the 30 s preview: ' + k + ' ' + a.start + '-' + a.end);
+    ok(['full head', 'opening phrase'].includes(a.coverage) && ['verified', 'probable'].includes(a.tier), 'apple coverage/tier labels: ' + k);
+    ok(a.id > 0 && a.artist && a.track, 'apple has id/artist/track: ' + k);
+    ok(!/smooth jazz|karaoke|lounge|cocktail|tribute/i.test(a.artist + a.album + a.track), 'no smooth-jazz/karaoke previews: ' + k);
+  }
+  for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
+  ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  ok(/VERSION = 'jt-v6'/.test(sw), 'service worker cache is jt-v6');
+  ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
+  ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
+  ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');
+  ok(fs.readdirSync(new URL('../', import.meta.url)).every((f) => !/\.(m4a|mp3|aac|wav|ogg)$/i.test(f)), 'no audio files in the repo root');
+
+  const { applyFor, TunePlayer, _failed } = await import('../js/apple.js');
+  const ap = apple['Autumn Leaves'];
+  const clip = { title: 'Autumn Leaves', videoId: 'x', start: 1, end: 9, apple: ap };
+  eq(applyFor(clip, 'apple') === ap, true, 'apple source uses the preview');
+  eq(applyFor(clip, undefined) === ap, true, 'default source uses the preview');
+  eq(applyFor(clip, 'yt'), null, 'YouTube-only setting ignores previews');
+  eq(applyFor({ ...clip, apple: null }, 'apple'), null, 'no preview -> YouTube');
+  eq(applyFor({ ...clip, apple: { ...ap, url: 'https://evil.example/a.m4a' } }, 'apple'), null, 'only Apple hosts are streamed');
+
+  // TunePlayer against a fake <audio>: seeking, muted start before metadata, gesture play, fallback on error / failed play()
+  class FakeAudio {
+    constructor() { this.l = {}; this.readyState = 0; this.paused = true; this._t = 0; this.muted = false; this.calls = []; this.attrs = {}; this.style = {}; this.error = null; this.ended = false; this.playResult = null; }
+    addEventListener(e, f, o) { (this.l[e] = this.l[e] || []).push({ f, once: o && o.once }); }
+    removeEventListener(e, f) { this.l[e] = (this.l[e] || []).filter((x) => x.f !== f); }
+    emit(e) { for (const x of [...(this.l[e] || [])]) { if (x.once) this.removeEventListener(e, x.f); x.f(); } }
+    setAttribute(k, v) { this.attrs[k] = v; } removeAttribute(k) { delete this[k]; } load() { this.calls.push('load'); }
+    get currentTime() { return this._t; } set currentTime(v) { this.calls.push('seek:' + v + (this.readyState < 1 ? '(no metadata)' : '')); if (this.readyState >= 1) this._t = v; }
+    play() { this.calls.push('play' + (this.muted ? ':muted' : '')); this.paused = false; return this.playResult || Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  const fake = new FakeAudio();
+  globalThis.document = { createElement: () => fake, body: { appendChild() {} } };
+  const mk = (src = 'apple') => { const p = new TunePlayer({}, { getSource: () => src, onSource: (k) => (p._k = k) }); const yt = { cue: async () => {}, play() { yt.played = true; return true; }, pause() {}, destroy() {}, currentTime: () => 12 }; p._ensureYt = () => yt; p.ytStub = yt; return p; };
+  let p = mk(); await p.cue(clip);
+  eq(p.activeKind(), 'apple', 'apple tune cues the audio element'); eq(fake.src, ap.url, 'audio src is the Apple preview url');
+  eq(fake.attrs.playsinline, '', 'audio element is playsinline');
+  fake.calls = []; p.play();
+  eq(fake.calls.includes('play:muted'), true, 'play() is called inside the tap even though metadata has not loaded (muted until seeked)');
+  fake.readyState = 1; fake.emit('loadedmetadata'); eq(fake.currentTime, ap.start, 'seeks to the head offset once metadata is loaded');
+  fake.emit('seeked'); eq(fake.muted, false, 'unmutes after the seek');
+  p.pause(); eq(fake.paused, true, 'pause stops the audio');
+  fake.calls = []; p.play(); // metadata already loaded: seek first, then play, audible
+  eq(fake.calls.filter((c) => c !== 'load'), ['seek:' + ap.start, 'play'], 'with metadata: seek to the head then play'); eq(fake.muted, false, 'audible when metadata was ready');
+  p.pause();
+  // failures -> YouTube
+  p = mk(); _failed.clear(); await p.cue(clip); fake.error = { code: 4 }; fake.emit('error');
+  eq(p.activeKind(), 'yt', 'audio error falls back to YouTube'); ok(_failed.has(ap.url), 'failed url is remembered for the session');
+  eq(applyFor(clip, 'apple'), null, 'failed preview is not retried this session');
+  p = mk(); _failed.clear(); await p.cue(clip); fake.readyState = 1; fake.playResult = Promise.reject(Object.assign(new Error('x'), { name: 'NotSupportedError' }));
+  p.play(); await new Promise((r) => setTimeout(r, 20));
+  eq(p.activeKind(), 'yt', 'play() rejected as unsupported -> YouTube'); eq(p.ytStub.played, true, 'YouTube starts after the fallback when the user had pressed play');
+  p = mk(); _failed.clear(); fake.playResult = Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' }));
+  await p.cue(clip); fake.readyState = 1; let gest = null; p.onFallback = (w) => (gest = w); p.play(); await new Promise((r) => setTimeout(r, 20));
+  eq(p.activeKind(), 'apple', 'autoplay refusal is not treated as a broken preview'); eq(gest, 'gesture', 'autoplay refusal asks for a tap'); p.pause();
+  fake.playResult = null; _failed.clear();
+  p = mk('yt'); fake.calls = []; await p.cue(clip); p.play();
+  eq(p.activeKind(), 'yt', 'YouTube-only setting never touches the audio element'); eq(fake.calls.includes('play'), false, 'no Apple audio played in YouTube-only mode'); eq(p.ytStub.played, true, 'YouTube plays');
+  p = mk(); await p.cue({ ...clip, apple: null }); eq(p.activeKind(), 'yt', 'tune with no preview uses YouTube');
+  delete globalThis.document;
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
