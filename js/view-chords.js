@@ -146,7 +146,7 @@ function next() {
       const ai = answerInput({ placeholder: 'e.g. Cmaj7/E, Dm7 1st inv, F#ø7', onSubmit: submitTyped });
       ansBox.append(ai.el, h('div', { class: 'hint' }, 'Accepts Cmaj7, CΔ7, C-7, Cø7, Co7, C7#5, G7/B, “2nd inversion”, enharmonics (F♯ = G♭).'));
     } else {
-      rootSel = chooser(ROOT_BUTTONS, { cols: 6, small: true });
+      rootSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, circle: true });
       let quals = cfg.types.slice();
       if (q.kind === 'rl') quals = [...new Set([...quals, 'min7', 'dom7', 'maj7', ...q.accept])];
       quals = Object.keys(M.CHORD_TYPES).filter((t) => quals.includes(t));
@@ -226,7 +226,7 @@ export function openSettings() {
     h('div', { class: 'label' }, 'Rootless voicings'),
     rootlessSelect(),
     h('div', { class: 'label' }, 'Roots'),
-    chipSelect(ROOT_BUTTONS, cfg.roots, (v) => { cfg.roots = v; save(); }, { cols: 6, small: true }),
+    chipSelect(ROOT_BUTTONS, cfg.roots, (v) => { cfg.roots = v; save(); }, { cols: 6, small: true, circle: true }),
     h('div', { class: 'label' }, 'Inversions'),
     chipSelect([[0, 'Root'], [1, '1st'], [2, '2nd'], [3, '3rd']], cfg.inversions, (v) => { cfg.inversions = v; save(); }, { cols: 4, small: true }),
     h('div', { class: 'label' }, 'Options'),

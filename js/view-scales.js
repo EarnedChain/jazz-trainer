@@ -96,7 +96,7 @@ function nameQuestion(holder) {
         judge({ tonicPc: p.tonicPc, scale: p.scale });
       } }).el, h('div', { class: 'hint' }, 'Names: major/ionian, dorian, phrygian, lydian, mixolydian, aeolian/natural minor, locrian, harmonic minor, melodic minor, altered, lydian dominant, whole tone, half-whole, blues…'));
     } else {
-      tSel = chooser(ROOT_BUTTONS, { cols: 6, small: true });
+      tSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, circle: true });
       sSel = chooser(cfg.nameScales.map((s) => [s, M.SCALES[s].name.replace(/ \(.*\)/, '')]), { cols: 3, small: true });
       ans.append(h('div', { class: 'label' }, 'Tonic'), tSel.el, h('div', { class: 'label' }, 'Scale'), sSel.el,
         h('div', { class: 'actions' }, h('button', { class: 'btn primary block', onclick: () => {
@@ -229,7 +229,7 @@ function degreeQuestion(holder) {
         else { const p = M.parseKeyAnswer(v); if (!p) return toast('Type a note name like Bb or F#'); done(p); }
       } }).el);
     } else {
-      const rSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, onchange: (v) => { if (answerKind === 'note' && !answered) done({ pc: v }); } });
+      const rSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, circle: true, onchange: (v) => { if (answerKind === 'note' && !answered) done({ pc: v }); } });
       ans.append(h('div', { class: 'label' }, answerKind === 'chord' ? 'Root' : 'Note'), rSel.el);
       if (answerKind === 'chord') {
         const quals = seventh ? ['maj7', 'dom7', 'min7', 'm7b5', 'dim7', 'mMaj7', 'maj7s5'] : ['maj', 'min', 'dim', 'aug'];
@@ -264,7 +264,7 @@ export function openSettings() {
   const sv = () => S.save();
   const body = h('div', {},
     h('div', { class: 'label' }, 'Keys'),
-    chipSelect(M.KEY_NAMES.map((n, i) => [i, M.prettyNote(n)]), cfg.keys, (v) => { cfg.keys = v; sv(); }, { cols: 6, small: true }),
+    chipSelect(M.KEY_NAMES.map((n, i) => [i, M.prettyNote(n)]), cfg.keys, (v) => { cfg.keys = v; sv(); }, { cols: 6, small: true, circle: true }),
     h('div', { class: 'label' }, 'Degree drills — question types'),
     chipSelect(Object.entries(QTYPE_LABEL), cfg.qtypes, (v) => { cfg.qtypes = v; sv(); }, { cols: 1, small: true }),
     h('div', { class: 'label' }, 'Degree drills — parent scales'),

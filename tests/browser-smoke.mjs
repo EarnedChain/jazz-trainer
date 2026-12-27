@@ -57,7 +57,7 @@ for (const [w, hgt] of [[390, 844], [430, 932]]) {
     await shot('5-degrees');
     const qtext = await page.$eval('.prompt', (e) => e.textContent);
     // answer: tap first chip in each answer grid, then Check if present
-    await page.evaluate(() => { const cards = document.querySelectorAll('#view .card'); const ans = cards[cards.length - 1]; ans.querySelectorAll('.grid').forEach((g) => g.querySelector('.chip').click()); const c = [...ans.querySelectorAll('.btn.primary.block')].find((x) => x.textContent === 'Check'); c && c.click(); });
+    await page.evaluate(() => { const cards = document.querySelectorAll('#view .card'); const ans = cards[cards.length - 1]; ans.querySelectorAll('.grid, .cof').forEach((g) => g.querySelector('.chip').click()); const c = [...ans.querySelectorAll('.btn.primary.block')].find((x) => x.textContent === 'Check'); c && c.click(); });
     await page.waitForSelector('.feedback.show', { timeout: 3000 });
     await shot('6-degrees-feedback');
     await clickText('.seg button', 'Name it'); await page.waitForSelector('svg.kb'); await shot('7-scale-name');

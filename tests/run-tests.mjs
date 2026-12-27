@@ -461,7 +461,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
   ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  ok(/VERSION = 'jt-v6'/.test(sw), 'service worker cache is jt-v6');
+  ok(/VERSION = 'jt-v7'/.test(sw), 'service worker cache is jt-v7');
   ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
   ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
   ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');
@@ -518,5 +518,77 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   delete globalThis.document;
 }
 
+// ---- Circle of fifths note pickers
+{
+  class El {
+    constructor(tag) { this.tagName = tag; this.children = []; this.attrs = {}; this.style = {}; this.dataset = {}; this.listeners = {}; this._cls = new Set(); }
+    set className(v) { this._cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
+    get className() { return [...this._cls].join(' '); }
+    get classList() { const c = this._cls; return { add: (...x) => x.forEach((k) => c.add(k)), remove: (...x) => x.forEach((k) => c.delete(k)), contains: (k) => c.has(k), toggle: (k, on) => { const want = on === undefined ? !c.has(k) : on; want ? c.add(k) : c.delete(k); return want; } }; }
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+    getAttribute(k) { return this.attrs[k]; }
+    addEventListener(e, f) { (this.listeners[e] ||= []).push(f); }
+    append(...kids) { for (const k of kids) this.children.push(k); }
+    click() { for (const f of this.listeners.click || []) f({}); }
+    all() { return this.children.flatMap((c) => (c instanceof El ? [c, ...c.all()] : [])); }
+    buttons() { return this.all().filter((c) => c.tagName === 'button'); }
+  }
+  globalThis.Node = El;
+  globalThis.document = { createElement: (t) => new El(t), createTextNode: (t) => ({ text: String(t) }) };
+  const textOf = (b) => b.children.map((c) => c.text ?? '').join('');
+  const UI = await import('../js/ui.js');
+  eq(UI.CIRCLE_OF_FIFTHS.join(','), '0,7,2,9,4,11,6,1,8,3,10,5', 'circle of fifths order is C G D A E B F#/Gb Db/C# Ab/G# Eb/D# Bb/A# F');
+  const angleOf = (b) => { const x = parseFloat(b.style.left) - 50, y = parseFloat(b.style.top) - 50; return ((Math.atan2(y, x) * 180 / Math.PI) + 90 + 360) % 360; };
+  const checkCircle = (el, name) => {
+    ok(el.className.split(' ').includes('cof'), name + ': rendered as a circle (.cof)');
+    const bs = el.buttons();
+    eq(bs.length, 12, name + ': 12 note buttons');
+    const byClock = bs.slice().sort((a, b) => +a.dataset.cof - +b.dataset.cof);
+    eq(byClock.map((b) => +b.dataset.pc).join(','), UI.CIRCLE_OF_FIFTHS.join(','), name + ': clockwise fifths order');
+    byClock.forEach((b, i) => { const a = angleOf(b); ok(Math.abs(((a - i * 30 + 540) % 360) - 180) < 0.05, name + ': ' + textOf(b) + ' sits at clock position ' + i + ' (angle ' + a.toFixed(1) + ')'); });
+    const c = bs.find((b) => +b.dataset.pc === 0);
+    ok(Math.abs(parseFloat(c.style.left) - 50) < 0.01 && parseFloat(c.style.top) < 50, name + ': C is at 12 o clock');
+    const radii = bs.map((b) => Math.hypot(parseFloat(b.style.left) - 50, parseFloat(b.style.top) - 50));
+    ok(radii.every((r) => Math.abs(r - radii[0]) < 0.05), name + ': all buttons on one circle');
+    return bs;
+  };
+  const picked = [];
+  const sel = UI.chooser(UI.ROOT_BUTTONS, { cols: 6, small: true, circle: true, onchange: (v) => picked.push(v) });
+  const bs = checkCircle(sel.el, 'chooser');
+  eq(bs.map(textOf).sort().join('|'), UI.ROOT_BUTTONS.map(([, l]) => l).sort().join('|'), 'chooser: labels unchanged (dual C♯/D♭ and F♯/G♭ kept)');
+  ok(bs.every((b) => b.getAttribute('aria-pressed') === 'false'), 'chooser: nothing selected initially');
+  bs.find((b) => +b.dataset.pc === 3).click();
+  eq(sel.value, 3, 'chooser: tapping Eb selects pitch class 3'); eq(picked.join(','), '3', 'chooser: onchange gets the pitch class');
+  eq(bs.filter((b) => b.classList.contains('on')).map((b) => +b.dataset.pc).join(','), '3', 'chooser: only the tapped button is .on');
+  bs.find((b) => +b.dataset.pc === 6).click();
+  eq(sel.value, 6, 'chooser: tapping another note moves the selection'); eq(bs.filter((b) => b.classList.contains('on')).length, 1, 'chooser: single selection');
+  sel.mark(6, 'good'); ok(bs.find((b) => +b.dataset.pc === 6).classList.contains('good'), 'chooser: mark() still adds result classes');
+  sel.set(null); eq(bs.filter((b) => b.classList.contains('on')).length, 0, 'chooser: set(null) clears');
+  let last = null;
+  const multi = UI.chipSelect(UI.ROOT_BUTTONS, [0,1,2,3,4,5,6,7,8,9,10,11], (v) => { last = v; }, { cols: 6, small: true, circle: true });
+  const mb = checkCircle(multi, 'chipSelect');
+  ok(mb.every((b) => b.classList.contains('on')), 'chipSelect: all keys start selected');
+  mb.find((b) => +b.dataset.pc === 7).click();
+  ok(!last.includes(7) && last.length === 11, 'chipSelect: tapping G removes it'); ok(mb.find((b) => +b.dataset.pc === 7).getAttribute('aria-pressed') === 'false', 'chipSelect: aria-pressed follows selection');
+  mb.find((b) => +b.dataset.pc === 7).click(); ok(last.includes(7) && last.length === 12, 'chipSelect: tapping G again adds it back');
+  for (const b of mb) if (b.classList.contains('on') && +b.dataset.pc !== 0) b.click();
+  mb.find((b) => +b.dataset.pc === 0).click(); ok(last.length === 1 && last[0] === 0, 'chipSelect: the last selected key cannot be removed');
+  const grid = UI.chooser([1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]), { cols: 7 });
+  ok(grid.el.className === 'grid g7', 'degree-number chooser (1-7) stays a grid');
+  const qq = UI.chooser([['maj', 'maj'], ['min', 'm']], { cols: 4 }); ok(qq.el.className === 'grid g4', 'quality chooser stays a grid');
+  const chordsSrc = fs.readFileSync(new URL('../js/view-chords.js', import.meta.url), 'utf8');
+  const scalesSrc = fs.readFileSync(new URL('../js/view-scales.js', import.meta.url), 'utf8');
+  const noteLines = (src) => src.split('\n').filter((l) => /(chooser|chipSelect)\((ROOT_BUTTONS|M\.KEY_NAMES)/.test(l));
+  for (const [name, src, n] of [['chords', chordsSrc, 2], ['scales', scalesSrc, 3]]) {
+    const calls = noteLines(src);
+    eq(calls.length, n, name + ': found ' + n + ' twelve-note pickers');
+    ok(calls.every((l) => /circle:\s*true/.test(l)), name + ': every twelve-note picker uses the circle of fifths');
+  }
+  const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  ok(/\.cof \{[^}]*aspect-ratio: 1 \/ 1/.test(css) && /\.cof \.chip\.cof-btn \{[^}]*position: absolute/.test(css), 'circle CSS: square container, absolutely placed round buttons');
+  delete globalThis.document;
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
+
 process.exit(fail ? 1 : 0);

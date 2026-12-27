@@ -39,19 +39,41 @@ export function toggleRow(label, checked, onchange, sub) {
   inp.addEventListener('change', () => onchange(inp.checked));
   return h('label', { class: 'toggle' }, h('span', {}, label, sub ? h('div', { class: 'small muted' }, sub) : null), inp);
 }
+// Circle of fifths, clockwise from 12 o'clock: C G D A E B F#/Gb Db/C# Ab/G# Eb/D# Bb/A# F
+export const CIRCLE_OF_FIFTHS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
+const COF_RADIUS = 40; // % of the circle's width, from centre to each button's centre
+// Arrange 12 note buttons (values = pitch classes 0-11) on a circle of fifths.
+function circleOfFifths(buttonsByPc) {
+  const wrap = h('div', { class: 'cof', role: 'group', 'aria-label': 'Circle of fifths' });
+  wrap.append(h('div', { class: 'cof-ring', 'aria-hidden': 'true' }));
+  CIRCLE_OF_FIFTHS.forEach((pc, i) => {
+    const b = buttonsByPc.get(pc); if (!b) return;
+    const a = (i * 30 - 90) * Math.PI / 180;
+    b.style.left = (50 + COF_RADIUS * Math.cos(a)).toFixed(3) + '%';
+    b.style.top = (50 + COF_RADIUS * Math.sin(a)).toFixed(3) + '%';
+    b.dataset.pc = String(pc); b.dataset.cof = String(i);
+    b.classList.add('cof-btn');
+    wrap.append(b);
+  });
+  return wrap;
+}
+const isTwelveNotes = (options) => options.length === 12 && new Set(options.map(([v]) => v)).size === 12 && options.every(([v]) => Number.isInteger(v) && v >= 0 && v < 12);
+
 // multi-select chips bound to an array in obj[key]
-export function chipSelect(options, selected, onchange, { cols = 3, small = false } = {}) {
+export function chipSelect(options, selected, onchange, { cols = 3, small = false, circle = false } = {}) {
   const set = new Set(selected);
-  const wrap = h('div', { class: `grid g${cols}` });
+  const useCircle = circle && isTwelveNotes(options);
+  const wrap = useCircle ? null : h('div', { class: 'grid g' + cols });
+  const byPc = new Map();
   for (const [val, label] of options) {
-    const b = h('button', { class: `chip ${small ? 'sm' : ''} ${set.has(val) ? 'on' : ''}`, type: 'button' }, label);
+    const b = h('button', { class: 'chip ' + (small ? 'sm ' : '') + (set.has(val) ? 'on' : ''), type: 'button', 'aria-pressed': useCircle ? String(set.has(val)) : null }, label);
     b.addEventListener('click', () => {
       if (set.has(val)) { if (set.size > 1) set.delete(val); } else set.add(val);
-      b.classList.toggle('on', set.has(val)); onchange([...set]);
+      b.classList.toggle('on', set.has(val)); if (useCircle) b.setAttribute('aria-pressed', String(set.has(val))); onchange([...set]);
     });
-    wrap.append(b);
+    if (useCircle) byPc.set(val, b); else wrap.append(b);
   }
-  return wrap;
+  return useCircle ? circleOfFifths(byPc) : wrap;
 }
 export function segmented(options, value, onchange) {
   const wrap = h('div', { class: 'seg', role: 'tablist' });
@@ -76,16 +98,19 @@ export function answerInput({ placeholder, onSubmit, id }) {
   return { el: h('div', { class: 'answer-input' }, inp, go), input: inp };
 }
 export const ROOT_BUTTONS = [[0, 'C'], [1, 'C♯/D♭'], [2, 'D'], [3, 'E♭'], [4, 'E'], [5, 'F'], [6, 'F♯/G♭'], [7, 'G'], [8, 'A♭'], [9, 'A'], [10, 'B♭'], [11, 'B']];
-// single-select chip group
-export function chooser(options, { cols = 6, small = false, value = null, onchange } = {}) {
-  const wrap = h('div', { class: `grid g${cols}` }); let cur = value;
+// single-select chip group (circle: true lays 12 note buttons out as a circle of fifths)
+export function chooser(options, { cols = 6, small = false, value = null, onchange, circle = false } = {}) {
+  const useCircle = circle && isTwelveNotes(options);
+  const wrap = useCircle ? null : h('div', { class: 'grid g' + cols }); let cur = value;
   const btns = new Map();
   for (const [val, label] of options) {
-    const b = h('button', { class: `chip ${small ? 'sm' : ''} ${val === cur ? 'on' : ''}`, type: 'button' }, label);
-    b.addEventListener('click', () => { cur = val; btns.forEach((x, k) => x.classList.toggle('on', k === val)); onchange && onchange(val); });
-    btns.set(val, b); wrap.append(b);
+    const b = h('button', { class: 'chip ' + (small ? 'sm ' : '') + (val === cur ? 'on' : ''), type: 'button', 'aria-pressed': useCircle ? String(val === cur) : null }, label);
+    b.addEventListener('click', () => { cur = val; sync(); onchange && onchange(val); });
+    btns.set(val, b); if (!useCircle) wrap.append(b);
   }
-  return { el: wrap, get value() { return cur; }, set(v) { cur = v; btns.forEach((x, k) => x.classList.toggle('on', k === v)); }, mark(val, cls) { const b = btns.get(val); if (b) b.classList.add(cls); }, btns };
+  function sync() { btns.forEach((x, k) => { x.classList.toggle('on', k === cur); if (useCircle) x.setAttribute('aria-pressed', String(k === cur)); }); }
+  const el = useCircle ? circleOfFifths(btns) : wrap;
+  return { el, get value() { return cur; }, set(v) { cur = v; sync(); }, mark(val, cls) { const b = btns.get(val); if (b) b.classList.add(cls); }, btns };
 }
 
 // Shared feedback layout: headline, part pills (Root ✓ · Quality ✗ …), collapsible "Why"

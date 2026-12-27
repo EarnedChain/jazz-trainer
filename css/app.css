@@ -216,3 +216,13 @@ details.why p { margin: 4px 0 0; line-height: 1.4; }
 .celebrate { margin-top: 8px; padding: 9px 11px; border-radius: 10px; font-weight: 700; font-size: 14px; background: color-mix(in srgb, var(--accent) 18%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); animation: pop .5s ease-out; }
 @keyframes pop { 0% { transform: scale(.94); opacity: 0; } 60% { transform: scale(1.03); } 100% { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .celebrate { animation: none; } .pool-bar i { transition: none; } }
+/* circle of fifths note picker: 12 round buttons, C at 12 o'clock, fifths clockwise */
+.cof { position: relative; width: min(100%, 340px); aspect-ratio: 1 / 1; margin: 6px auto 10px; }
+.cof-ring { position: absolute; left: 50%; top: 50%; width: 80%; height: 80%; transform: translate(-50%, -50%); border-radius: 50%; border: 1px dashed var(--line); pointer-events: none; }
+.cof .chip.cof-btn { position: absolute; width: 17%; height: 17%; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-size: 16px; letter-spacing: -.01em; }
+.cof .chip.cof-btn.sm { font-size: 16px; }
+.cof .chip.cof-btn:active { filter: brightness(1.15); }
+.cof .chip.cof-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* dual enharmonic labels (C♯/D♭, F♯/G♭) need to fit inside the circle */
+.cof .chip.cof-btn { font-variant-numeric: tabular-nums; }
+@media (max-width: 359px) { .cof .chip.cof-btn, .cof .chip.cof-btn.sm { font-size: 14px; } }
