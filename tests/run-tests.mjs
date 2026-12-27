@@ -461,7 +461,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
   ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  ok(/VERSION = 'jt-v7'/.test(sw), 'service worker cache is jt-v7');
+  ok(/VERSION = 'jt-v8'/.test(sw), 'service worker cache is jt-v8');
   ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
   ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
   ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');
@@ -579,7 +579,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   const chordsSrc = fs.readFileSync(new URL('../js/view-chords.js', import.meta.url), 'utf8');
   const scalesSrc = fs.readFileSync(new URL('../js/view-scales.js', import.meta.url), 'utf8');
   const noteLines = (src) => src.split('\n').filter((l) => /(chooser|chipSelect)\((ROOT_BUTTONS|M\.KEY_NAMES)/.test(l));
-  for (const [name, src, n] of [['chords', chordsSrc, 2], ['scales', scalesSrc, 3]]) {
+  for (const [name, src, n] of [['chords', chordsSrc, 2], ['scales', scalesSrc, 4]]) {
     const calls = noteLines(src);
     eq(calls.length, n, name + ': found ' + n + ' twelve-note pickers');
     ok(calls.every((l) => /circle:\s*true/.test(l)), name + ': every twelve-note picker uses the circle of fifths');
@@ -587,6 +587,65 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
   ok(/\.cof \{[^}]*aspect-ratio: 1 \/ 1/.test(css) && /\.cof \.chip\.cof-btn \{[^}]*position: absolute/.test(css), 'circle CSS: square container, absolutely placed round buttons');
   delete globalThis.document;
+}
+
+// ---- chromatic note & degree drills (all 12 notes)
+{
+  eq(M.CHROMATIC_DEGREES.map((c) => c.label).join(' '), '1 ♭2 2 ♭3 3 4 ♯4/♭5 5 ♭6 6 ♭7 7', 'chromatic degree labels');
+  eq([1,2,3,4,5,6,7,8,9,10,11].map((s) => M.chromaticDegreeName(s)).join(' '), '♭2 2nd ♭3 3rd 4th ♯4/♭5 5th ♭6 6th ♭7 7th', 'chromatic degree names in questions');
+  const spell = (t) => [1,2,3,4,5,6,7,8,9,10,11].map((s) => M.spellChromatic(t, s).name).join(' ');
+  eq(spell('C'), 'Db D Eb E F F# G Ab A Bb B', 'chromatic spelling from C');
+  eq(spell('Eb'), 'Fb F Gb G Ab A Bb Cb C Db D', 'chromatic spelling from Eb');
+  eq(spell('Db'), 'D Eb Fb F Gb G Ab A Bb Cb C', 'chromatic spelling from Db avoids double flats');
+  eq(spell('F#'), 'G G# A A# B C C# D D# E E#', 'chromatic spelling from F#');
+  eq(M.spellChromatic('Db', 1).strict, 'Ebb', 'strict ♭2 of Db is Ebb');
+  eq(M.spellChromatic('C', 6).alt, 'Gb', 'tritone of C: F#, also Gb');
+  eq(M.spellChromatic('F', 6).name, 'B', 'tritone of F spelled B (♯4) rather than Cb');
+  // every spelling matches the pitch class, in every key, with no double accidentals in the displayed name
+  for (const t of ['C','Db','C#','D','Eb','E','F','F#','G','Ab','G#','A','Bb','B']) {
+    const tp = M.parseNoteName(t).pc;
+    for (let s = 1; s < 12; s++) {
+      const sp = M.spellChromatic(t, s);
+      eq(M.parseNoteName(sp.name).pc, M.mod12(tp + s), `chromatic spelling pitch ${t} +${s}`);
+      ok(!/bb|##/.test(sp.name), `no double accidental in displayed spelling ${t} +${s}: ${sp.name}`);
+    }
+  }
+  const nm = (k, p) => M.scaleNoteNames(k, p);
+  let ex = F.explainChromaticDegree({ qt: 'noteOf', parent: 'major', kname: 'Eb', k: 3, semis: 3, names: nm('Eb', 'major') }, { pc: 7 });
+  eq(ex.correct, false, 'chromatic noteOf: G is not the ♭3 of Eb');
+  eq(ex.answer, 'G♭', 'chromatic noteOf answer G♭');
+  ok(ex.why[0].includes('3 semitones') && ex.why[0].includes('minor 3rd'), 'chromatic noteOf feedback gives semitones + interval: ' + ex.why[0]);
+  ok(ex.why.some((w) => w.includes('You picked G') && w.includes('major 3rd')), 'chromatic noteOf feedback names the picked note and its interval');
+  ok(ex.why.some((w) => w.includes('1 semitone above G♭') && w.includes('half step')), 'chromatic noteOf feedback: half-step mixup hint');
+  ok(ex.why.some((w) => w.includes('not in the E♭ major scale') && w.includes('between the 2nd (F) and the 3rd (G)')), 'chromatic noteOf feedback places the note against the parent scale');
+  ex = F.explainChromaticDegree({ qt: 'noteOf', parent: 'major', kname: 'C', k: 0, semis: 9, names: nm('C', 'major') }, { pc: 9 });
+  ok(ex.correct && ex.why.length >= 2, 'chromatic noteOf correct answer still explains');
+  ex = F.explainChromaticDegree({ qt: 'noteOf', parent: 'major', kname: 'Db', k: 1, semis: 9, names: nm('Db', 'major') }, { pc: 1 });
+  ok(ex.why.some((w) => w.includes('the tonic itself')) && !ex.why.some((w) => w.includes('0 semitones')), 'picking the tonic is described as the tonic: ' + ex.why.join(' | '));
+  ex = F.explainChromaticDegree({ qt: 'degreeOf', parent: 'major', kname: 'F#', k: 6, semis: 6, names: nm('F#', 'major') }, 6);
+  ok(ex.correct, 'chromatic degreeOf correct');
+  eq(ex.answer, '♯4/♭5 (C, also B♯)', 'chromatic degreeOf answer avoids nested parentheses');
+  ex = F.explainChromaticDegree({ qt: 'degreeOf', parent: 'major', kname: 'F#', k: 6, semis: 2, names: nm('F#', 'major') }, 1);
+  ok(!ex.correct && ex.why.some((w) => w.includes('one semitone apart')), 'chromatic degreeOf: ♭2 vs 2 mixup hint');
+  ok(ex.why[0].includes('2 semitones') && ex.why[0].includes('major 2nd'), 'chromatic degreeOf feedback: semitones + interval');
+  ex = F.explainChromaticDegree({ qt: 'degreeOf', parent: 'major', kname: 'Eb', k: 3, semis: 9, names: nm('Eb', 'major') }, 0);
+  ok(ex.why.some((w) => w.includes('tonic itself')), 'chromatic degreeOf: answering 1st says tonic');
+  ex = F.explainChromaticDegree({ qt: 'degreeOf', parent: 'major', kname: 'D', k: 2, semis: 10, names: nm('D', 'major') }, null);
+  ok(!ex.correct && ex.answer.startsWith('♭7') && ex.why.length >= 2, 'chromatic degreeOf reveal explains');
+  // diatonic feedback unchanged
+  const dq = { qt: 'noteOf', parent: 'major', kname: 'Db', k: 1, d: 5, seventh: true, names: nm('Db', 'major') };
+  dq.ch = M.diatonicChord('Db', 'major', 5, true);
+  eq(F.explainDegree(dq, { pc: 10 }).answer, 'B♭', 'diatonic noteOf still answers from the parent scale');
+
+  const src = fs.readFileSync(new URL('../js/view-scales.js', import.meta.url), 'utf8');
+  ok(/notePool: 'chromatic'/.test(src), 'chromatic 12-note pool is the default');
+  ok(/for \(let s = 1; s < 12; s\+\+\) out\.push\(`dg:\$\{qt\}:\$\{p\}:\$\{k\}:c\$\{s\}`\)/.test(src), 'chromatic candidates cover the 11 non-tonic semitones');
+  ok(/qt === 'noteOf' \|\| qt === 'degreeOf'/.test(src) && /else if \(d > 0\) out\.push\(`dg:\$\{qt\}/.test(src), 'only noteOf/degreeOf use the chromatic pool; diatonic pool kept for the setting');
+  ok(/\['chromatic', 'All 12 chromatic'\], \['diatonic', 'Diatonic 7 only'\]/.test(src), 'settings offer All 12 chromatic / Diatonic 7 only');
+  ok(/chooser\(M\.CHROMATIC_DEGREES\.map/.test(src) && /cols: 4/.test(src), 'chromatic degreeOf answers with 12 degree buttons in 4 columns');
+  ok(/\[1, 2, 3, 4, 5, 6, 7\]\.map\(\(n\) => \[n, String\(n\)\]\), \{ cols: 7/.test(src), 'diatonic degreeOf keeps its 1-7 buttons');
+  const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  ok(/\.grid\.deg12 \.chip \{[^}]*min-height: 5\dpx/.test(css), 'chromatic degree buttons are at least 44px tall');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

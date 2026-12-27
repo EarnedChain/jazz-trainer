@@ -417,3 +417,49 @@ export function parseKeyAnswer(input) {
   if (!n) return null;
   return { pc: n.pc, name: n.name, rest: m[2].toLowerCase() };
 }
+
+// ---------------- Chromatic degrees (all 12 notes above a tonic) ----------------
+// semis: semitones above the tonic. letter: scale-degree number whose letter is used to spell it.
+export const CHROMATIC_DEGREES = [
+  { semis: 0, label: '1', letter: 1, interval: 'unison (tonic)' },
+  { semis: 1, label: '♭2', letter: 2, interval: 'minor 2nd' },
+  { semis: 2, label: '2', letter: 2, interval: 'major 2nd' },
+  { semis: 3, label: '♭3', letter: 3, interval: 'minor 3rd' },
+  { semis: 4, label: '3', letter: 3, interval: 'major 3rd' },
+  { semis: 5, label: '4', letter: 4, interval: 'perfect 4th' },
+  { semis: 6, label: '♯4/♭5', letter: 4, interval: 'tritone (augmented 4th / diminished 5th)' },
+  { semis: 7, label: '5', letter: 5, interval: 'perfect 5th' },
+  { semis: 8, label: '♭6', letter: 6, interval: 'minor 6th' },
+  { semis: 9, label: '6', letter: 6, interval: 'major 6th' },
+  { semis: 10, label: '♭7', letter: 7, interval: 'minor 7th' },
+  { semis: 11, label: '7', letter: 7, interval: 'major 7th' },
+];
+const accCount = (n) => (n.length > 2 ? 2 : n.length > 1 ? 1 : 0);
+// Spell the note 'semis' semitones above tonicName as its chromatic degree.
+// Returns { name, strict, alt }: name = clean spelling (no double accidentals when avoidable),
+// strict = spelling on the degree's own letter, alt = the other tritone spelling (sharp4 vs flat5) when it differs.
+export function spellChromatic(tonicName, semis) {
+  const t = parseNoteName(tonicName);
+  const info = CHROMATIC_DEGREES[mod12(semis)];
+  if (info.semis === 0) return { name: t.name, strict: t.name, alt: null };
+  let strict = spellInterval(t.name, info.semis, info.letter), alt = null, name;
+  if (info.semis === 6) {
+    const b5 = spellInterval(t.name, 6, 5);
+    // fewer accidentals wins; tie: flats in flat keys, sharps otherwise
+    const pick5 = accCount(b5) < accCount(strict) || (accCount(b5) === accCount(strict) && t.acc.includes('b'));
+    if (pick5) { alt = strict; strict = b5; } else alt = b5;
+    if (alt === strict) alt = null;
+  }
+  name = strict;
+  if (accCount(name) >= 2) {
+    const pc = mod12(t.pc + info.semis);
+    const cands = [PC_NAMES_FLAT[pc], PC_NAMES_SHARP[pc]].sort((a, b) => accCount(a) - accCount(b));
+    name = cands[0];
+  }
+  return { name, strict, alt };
+}
+// "6th", "♭3", "♯4/♭5" — how a chromatic degree is named in a question
+export function chromaticDegreeName(semis) {
+  const l = CHROMATIC_DEGREES[mod12(semis)].label;
+  return /^\d$/.test(l) ? ordinal(+l) : l;
+}

@@ -394,3 +394,96 @@ export function explainDegree(q, user) {
   }
   return out;
 }
+
+// Chromatic note/degree drills (all 12 notes).
+// q: { qt:'noteOf'|'degreeOf', parent, kname, k (tonic pc), semis (1-11, semitones above the tonic), names (parent scale note names) }
+// user: noteOf {pc, name?}; degreeOf semitones 0-11; null if revealed
+const semisWord = (n) => n + (n === 1 ? ' semitone' : ' semitones');
+export function chromaticNoteText(kname, semis) {
+  const sp = M.spellChromatic(kname, semis);
+  let s = M.prettyNote(sp.name);
+  const extra = [];
+  if (sp.strict !== sp.name) extra.push('strictly ' + M.prettyNote(sp.strict));
+  if (sp.alt) extra.push(M.prettyNote(sp.alt));
+  if (extra.length) s += ' (' + extra.join(', ') + ')';
+  return s;
+}
+// same, but with the alternate spelling after a comma, for use inside parentheses
+export function chromaticNoteInline(kname, semis) {
+  const sp = M.spellChromatic(kname, semis);
+  let s = M.prettyNote(sp.name);
+  const extra = [];
+  if (sp.strict !== sp.name) extra.push('strictly ' + M.prettyNote(sp.strict));
+  if (sp.alt) extra.push('also ' + M.prettyNote(sp.alt));
+  if (extra.length) s += ', ' + extra.join(', ');
+  return s;
+}
+export function explainChromaticDegree(q, user) {
+  const { qt, parent, kname, semis, names } = q;
+  const tonic = M.prettyNote(kname);
+  const kLabel = tonic + ' ' + PARENTHESIS[parent];
+  const info = M.CHROMATIC_DEGREES[semis];
+  const degName = M.chromaticDegreeName(semis);
+  const note = chromaticNoteText(kname, semis);
+  const targetPc = M.mod12(q.k + semis);
+  const scaleList = names.map(M.prettyNote).join(' ');
+  const inScale = M.SCALES[parent].steps.indexOf(semis);
+  const out = { answer: '', parts: [], why: [], correct: false, targetPc };
+  // where the note sits relative to the parent scale
+  const place = inScale >= 0
+    ? note + ' is the ' + M.ordinal(inScale + 1) + ' note of the ' + kLabel + ' scale (' + scaleList + ').'
+    : note + ' is not in the ' + kLabel + ' scale (' + scaleList + '); it is a chromatic note, ' + chromaticNeighbour(kname, parent, semis) + '.';
+  const core = degName + ' of ' + tonic + ' = ' + note + ': count ' + semisWord(semis) + ' up from ' + tonic + ' — a ' + info.interval + '.';
+  if (qt === 'noteOf') {
+    out.answer = note;
+    if (user) {
+      out.correct = user.pc === targetPc;
+      const us = M.mod12(user.pc - q.k);
+      const un = chromaticNoteText(kname, us);
+      out.parts.push({ label: 'Note', ok: out.correct, yours: un, actual: note });
+      if (out.correct) out.why.push(core, place);
+      else {
+        out.why.push(core);
+        if (us === 0) out.why.push('You picked ' + un + ', the tonic itself.');
+        else out.why.push('You picked ' + un + ', which is ' + semisWord(us) + ' above ' + tonic + ' — the ' + M.chromaticDegreeName(us) + ' (' + M.CHROMATIC_DEGREES[us].interval + ').');
+        const diff = M.mod12(user.pc - targetPc);
+        const off = Math.min(diff, 12 - diff);
+        out.why.push('Your note is ' + semisWord(off) + ' ' + (diff <= 6 ? 'above' : 'below') + ' ' + note + '.' + (off === 1 ? ' A half step off usually means the accidental: check ♭ vs natural.' : ''));
+        out.why.push(place);
+      }
+    } else { out.why.push(core, place); }
+  } else {
+    const noteIn = chromaticNoteInline(kname, semis);
+    out.answer = degName + ' (' + noteIn + ')';
+    if (user !== null && user !== undefined) {
+      out.correct = user === semis;
+      const un = chromaticNoteText(kname, user);
+      out.parts.push({ label: 'Degree', ok: out.correct, yours: M.CHROMATIC_DEGREES[user].label, actual: info.label });
+      if (out.correct) out.why.push(tonic + ' up to ' + note + ' is ' + semisWord(semis) + ' — a ' + info.interval + ', so the degree is ' + degName + '.', place);
+      else {
+        out.why.push(tonic + ' up to ' + note + ' is ' + semisWord(semis) + ' — a ' + info.interval + ', so ' + note + ' is the ' + degName + ' of ' + tonic + '.');
+        if (user === 0) out.why.push('You said 1st, which is ' + tonic + ', the tonic itself.');
+        else out.why.push('You said ' + M.chromaticDegreeName(user) + ', which is ' + chromaticNoteInline(kname, user) + ' (' + semisWord(user) + ' up, a ' + M.CHROMATIC_DEGREES[user].interval + ').');
+        const hint = degreeMixupHint(semis, user);
+        if (hint) out.why.push(hint);
+        out.why.push(place);
+      }
+    } else out.why.push(tonic + ' up to ' + note + ' is ' + semisWord(semis) + ' — a ' + info.interval + ', so the degree is ' + degName + '.', place);
+  }
+  return out;
+}
+// nearest scale notes around a chromatic note, e.g. "between the 2nd (D) and the 3rd (E)"
+function chromaticNeighbour(kname, parent, semis) {
+  const steps = M.SCALES[parent].steps;
+  const names = M.scaleNoteNames(kname, parent);
+  let lo = 0; for (let i = 0; i < steps.length; i++) if (steps[i] < semis) lo = i;
+  const hi = (lo + 1) % 7;
+  return 'between the ' + M.ordinal(lo + 1) + ' (' + M.prettyNote(names[lo]) + ') and the ' + M.ordinal(hi + 1) + ' (' + M.prettyNote(names[hi]) + ')';
+}
+function degreeMixupHint(target, user) {
+  if (Math.abs(target - user) === 1) return 'They are one semitone apart: ♭2 vs 2, ♭3 vs 3, ♭6 vs 6 and ♭7 vs 7 differ by a half step, so count the semitones from the tonic.';
+  if ((target + user) === 12 && target !== user) return null;
+  const a = M.CHROMATIC_DEGREES[target].label.replace('♭', ''), b = M.CHROMATIC_DEGREES[user].label.replace('♭', '');
+  if (a === b && target !== user) return 'Same number, different accidental: the ♭ lowers it by a half step.';
+  return null;
+}

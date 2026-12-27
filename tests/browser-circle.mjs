@@ -121,8 +121,9 @@ for (const [w, hgt] of [[390, 844], [1280, 900]]) {
       const prompt = await page.$eval('.prompt', (e) => e.textContent);
       if (qt === 'degreeOf') {
         const a = await auditPickers(page, '');
-        check(a.circles.length === 0 && (await page.$$('#view .grid.g7')).length === 1, tag + ' degrees/' + qt + ': answer is a degree number (1-7), not notes, so it keeps its 1-7 buttons');
-        await page.evaluate(() => document.querySelector('#view .grid.g7 .chip').click());
+        const labels = await page.$$eval('#view .grid.deg12 .chip', (bs) => bs.map((b) => b.textContent.trim()));
+        check(a.circles.length === 0 && labels.join(' ') === '1 ♭2 2 ♭3 3 4 ♯4/♭5 5 ♭6 6 ♭7 7', tag + ' degrees/' + qt + ': answer is a chromatic degree (default all 12), shown as 12 degree buttons, not notes: ' + labels.join(' '));
+        await page.evaluate(() => document.querySelector('#view .grid.deg12 .chip').click());
       } else {
         reportAudit(tag + ' degrees/' + qt, await auditPickers(page, ''), 1);
         await shot('5-degrees-' + qt);

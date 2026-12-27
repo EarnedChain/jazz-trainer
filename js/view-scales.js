@@ -12,6 +12,7 @@ const DEF = {
   keys: [0,1,2,3,4,5,6,7,8,9,10,11],
   parents: ['major'], chordSize: 'seventh', qtypes: ['chordOf', 'keyOf', 'noteOf', 'degreeOf'],
   answerMode: 'tap', autoplay: true,
+  notePool: 'chromatic', // noteOf / degreeOf: 'chromatic' = all 12 notes (default), 'diatonic' = the 7 notes of the parent scale
 };
 const PARENT_LABEL = { major: 'major', aeolian: 'natural minor', harmMinor: 'harmonic minor', melMinor: 'melodic minor' };
 const QTYPE_LABEL = { chordOf: 'Chord on degree (ii of E♭ = ?)', keyOf: 'Which key? (Gm7 is ii of ?)', noteOf: 'Note on degree (6th of D♭ = ?)', degreeOf: 'Degree of note (F in A♭ = ?)' };
@@ -167,14 +168,99 @@ function buildQuestion(holder) {
 }
 
 // ---------- Degrees ----------
+const chromaticPool = () => cfg.notePool !== 'diatonic';
 function degreeCandidates() {
   const out = [];
   const sizes = cfg.chordSize === 'both' ? ['t', 's'] : [cfg.chordSize === 'triad' ? 't' : 's'];
   for (const qt of cfg.qtypes) for (const p of cfg.parents) for (const k of cfg.keys) for (let d = 0; d < 7; d++) {
     if (qt === 'chordOf' || qt === 'keyOf') { for (const z of sizes) { if (qt === 'keyOf' && d === 0 && false) continue; out.push(`dg:${qt}:${p}:${k}:${d}:${z}`); } }
+    else if (chromaticPool()) { /* chromatic pool handled below: all 11 non-tonic chromatic degrees */ }
     else if (d > 0) out.push(`dg:${qt}:${p}:${k}:${d}`);
   }
+  if (chromaticPool()) for (const qt of cfg.qtypes) if (qt === 'noteOf' || qt === 'degreeOf') for (const p of cfg.parents) for (const k of cfg.keys) for (let s = 1; s < 12; s++) out.push(`dg:${qt}:${p}:${k}:c${s}`);
   return out;
+}
+
+// Chromatic "Note on degree" / "Degree of note": any of the 11 non-tonic semitones above the tonic.
+function chromaticDegreeQuestion(holder, qt, parent, k, semis) {
+  const kname = keyName(k, parent);
+  const kLabel = `${M.prettyNote(kname)} ${PARENT_LABEL[parent]}`;
+  const names = M.scaleNoteNames(kname, parent);
+  const tonic = M.prettyNote(kname);
+  const sp = M.spellChromatic(kname, semis);
+  const degName = M.chromaticDegreeName(semis);
+  const degLabel = M.CHROMATIC_DEGREES[semis].label;
+  const key = `dg:${qt}:${parent}:${k}:c${semis}`;
+  const prompt = qt === 'noteOf'
+    ? h('span', {}, 'What is the ', h('b', { style: { color: 'var(--accent)' } }, degName), ' degree of ', h('b', {}, kLabel), '?')
+    : h('span', {}, 'In ', h('b', {}, kLabel), ', ', h('b', { style: { color: 'var(--accent)' } }, M.prettyNote(sp.name)), ' is which degree?');
+  const fb = h('div', { class: 'feedback' });
+  const kbh = h('div');
+  const nextBtn = h('button', { class: 'btn primary', style: { display: 'none' }, onclick: () => { A.unlock(); next(); } }, 'Next →');
+  holder.append(h('div', { class: 'card' }, h('div', { class: 'prompt' }, prompt,
+    h('small', {}, qt === 'noteOf' ? 'Any of the 12 chromatic degrees' : 'Any of the 12 chromatic degrees (♭ = lowered, ♯ = raised)')),
+    h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => !answered && done(null) }, 'Reveal')), kbh));
+  const ans = h('div');
+  const fbCard = h('div', { class: 'card fb-card', style: { display: 'none' } }, fb, h('div', { class: 'actions' }, nextBtn));
+  holder.append(fbCard, h('div', { class: 'card answer-card' }, qt === 'noteOf' ? segmented([['tap', 'Tap'], ['type', 'Type']], cfg.answerMode, (v) => { cfg.answerMode = v; S.save(); draw(); }) : null, ans));
+
+  function draw() {
+    ans.innerHTML = '';
+    if (qt === 'degreeOf') {
+      // 12 chromatic degrees in semitone order, 4 × 3, each ≥ 44px tall
+      const sel = chooser(M.CHROMATIC_DEGREES.map((c) => [c.semis, c.label]), { cols: 4, onchange: (v) => !answered && done(v) });
+      sel.el.classList.add('deg12');
+      sel.el.setAttribute('aria-label', 'Chromatic degree');
+      for (const [v, b] of sel.btns) { b.dataset.semis = String(v); b.setAttribute('aria-label', 'Degree ' + M.chromaticDegreeName(v)); }
+      ans.append(h('div', { class: 'label' }, 'Degree'), sel.el);
+      ans._sel = sel;
+      return;
+    }
+    if (cfg.answerMode === 'type') {
+      ans.append(answerInput({ placeholder: 'e.g. Bb', onSubmit: (v) => {
+        if (answered) return;
+        const p = M.parseKeyAnswer(v); if (!p) return toast('Type a note name like Bb or F#'); done(p);
+      } }).el);
+    } else {
+      const rSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, circle: true, onchange: (v) => { if (!answered) done({ pc: v }); } });
+      ans.append(h('div', { class: 'label' }, 'Note'), rSel.el);
+    }
+  }
+  function done(user) {
+    if (answered) return;
+    const ex = F.explainChromaticDegree({ qt, parent, kname, k, semis, names }, user);
+    const correct = ex.correct;
+    // keyboard: parent scale gold, tonic blue with dot, target note green (right) or purple (wrong), wrong pick dashed red outline
+    const tm = tonicMidi(k);
+    const steps = M.SCALES[parent].steps;
+    const marks = new Map();
+    steps.forEach((st, i) => marks.set(tm + st, { cls: 'on', label: M.prettyNote(names[i]), sub: String(i + 1) }));
+    marks.set(tm + 12, { cls: 'on', label: M.prettyNote(names[0]), sub: '8' });
+    const tMidi = tm + semis;
+    marks.set(tMidi, { cls: correct ? 'good' : 'target', label: M.prettyNote(sp.name), sub: degLabel });
+    let userSemis = null;
+    if (user !== null && user !== undefined) userSemis = qt === 'degreeOf' ? user : M.mod12(user.pc - k);
+    const missed = !correct && userSemis !== null && userSemis !== semis;
+    const missedTonic = missed && userSemis === 0;
+    if (missed && !missedTonic) {
+      const usp = M.spellChromatic(kname, userSemis);
+      marks.set(tm + userSemis, { cls: 'yours', label: M.prettyNote(usp.name), sub: M.CHROMATIC_DEGREES[userSemis].label });
+    }
+    marks.set(tm, { cls: 'root', label: tonic, sub: '1', dot: true });
+    const [lo, hi] = fitRange([...marks.keys()], 14);
+    kbh.innerHTML = ''; kbh.append(renderKeyboard({ lo, hi, marks, onKey: (m) => { A.unlock(); A.note(m, 0, 0.8); } }));
+    kbh.append(h('div', { class: 'kb-legend small muted' }, 'Blue + dot = tonic · ', h('span', { class: correct ? 'lg-good' : 'lg-target' }, correct ? 'green' : 'purple'), ` = ${M.prettyNote(sp.name)} (${degLabel})`,
+      missedTonic ? ' · your answer was the tonic' : missed ? ' · dashed outline = your answer' : '', ` · gold = ${kLabel} scale`));
+    if (ans._sel) {
+      ans._sel.mark(semis, 'good');
+      if (missed) ans._sel.mark(userSemis, 'bad');
+    }
+    finishCommon('scales', key, correct, `${qt} ${kLabel} ${degLabel}`, fb, nextBtn, { explain: ex });
+    const all = M.CHROMATIC_DEGREES.map((c) => `${c.label}: ${M.prettyNote(c.semis ? M.spellChromatic(kname, c.semis).name : kname)}`).join(' · ');
+    fb.append(h('details', { class: 'why' }, h('summary', {}, `All 12 degrees of ${tonic}`), h('p', {}, all)));
+    A.note(tm, 0, 0.7); A.note(tMidi, 0.55, 0.9);
+  }
+  draw();
 }
 
 function degreeQuestion(holder) {
@@ -182,6 +268,7 @@ function degreeQuestion(holder) {
   if (!cands.length) { holder.append(h('div', { class: 'card' }, 'Enable a question type in settings.')); return; }
   const key = S.pick('scales', cands);
   const [, qt, parent, kpc, dstr, z] = key.split(':');
+  if (/^c\d+$/.test(dstr)) return chromaticDegreeQuestion(holder, qt, parent, +kpc, +dstr.slice(1));
   const k = +kpc, d = +dstr, seventh = z !== 't';
   const kname = keyName(k, parent);
   const kLabel = `${M.prettyNote(kname)} ${PARENT_LABEL[parent]}`;
@@ -267,6 +354,9 @@ export function openSettings() {
     chipSelect(M.KEY_NAMES.map((n, i) => [i, M.prettyNote(n)]), cfg.keys, (v) => { cfg.keys = v; sv(); }, { cols: 6, small: true, circle: true }),
     h('div', { class: 'label' }, 'Degree drills — question types'),
     chipSelect(Object.entries(QTYPE_LABEL), cfg.qtypes, (v) => { cfg.qtypes = v; sv(); }, { cols: 1, small: true }),
+    h('div', { class: 'label' }, 'Note & degree drills — notes asked'),
+    segmented([['chromatic', 'All 12 chromatic'], ['diatonic', 'Diatonic 7 only']], chromaticPool() ? 'chromatic' : 'diatonic', (v) => { cfg.notePool = v; sv(); }),
+    h('p', { class: 'small muted', style: { margin: '4px 2px 0' } }, 'Applies to “Note on degree” and “Degree of note”. Chord on degree and Which key? use the 7 diatonic chords of the parent scale.'),
     h('div', { class: 'label' }, 'Degree drills — parent scales'),
     chipSelect(Object.entries(PARENT_LABEL), cfg.parents, (v) => { cfg.parents = v; sv(); }, { cols: 2, small: true }),
     h('div', { class: 'label' }, 'Degree drills — chords as'),
