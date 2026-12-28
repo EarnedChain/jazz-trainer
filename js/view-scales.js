@@ -15,7 +15,7 @@ const DEF = {
   notePool: 'chromatic', // noteOf / degreeOf: 'chromatic' = all 12 notes (default), 'diatonic' = the 7 notes of the parent scale
 };
 const PARENT_LABEL = { major: 'major', aeolian: 'natural minor', harmMinor: 'harmonic minor', melMinor: 'melodic minor' };
-const QTYPE_LABEL = { chordOf: 'Chord on degree (ii of E♭ = ?)', keyOf: 'Which key? (GMIN7 is ii of ?)', noteOf: 'Note on degree (13th of D♭ = ?)', degreeOf: 'Degree of note (F in A♭ = ?)' };
+const QTYPE_LABEL = { chordOf: 'Chord on degree (ii of E♭ = ?)', keyOf: 'Which key? (Gmin7 is ii of ?)', noteOf: 'Note on degree (13th of D♭ = ?)', degreeOf: 'Degree of note (F in A♭ = ?)' };
 let cfg, root, q, answered;
 
 const keyName = (pc, parent) => (SCALE_MINOR(parent) ? M.MINOR_KEY_NAMES : M.KEY_NAMES)[pc];
@@ -278,7 +278,7 @@ function degreeQuestion(holder) {
   let prompt, sub = '', answerKind, correctText, checkFn;
   if (qt === 'chordOf') {
     prompt = h('span', {}, 'What is the ', h('b', { style: { color: 'var(--accent)' } }, numeral), ' chord in ', h('b', {}, kLabel), '?');
-    sub = seventh ? 'Give the 7th chord (e.g. FMIN7)' : 'Give the triad (e.g. Fm)';
+    sub = seventh ? 'Give the 7th chord (e.g. Fmin7)' : 'Give the triad (e.g. Fm)';
     answerKind = 'chord'; correctText = `${M.prettySymbol(ch.symbol)} (${ch.roman})`;
     checkFn = (p) => p.rootPc === ch.rootPc && p.type === ch.type;
   } else if (qt === 'keyOf') {
@@ -311,7 +311,7 @@ function degreeQuestion(holder) {
       return;
     }
     if (cfg.answerMode === 'type') {
-      ans.append(answerInput({ placeholder: answerKind === 'chord' ? (seventh ? 'e.g. FMIN7' : 'e.g. Fm') : 'e.g. Bb', onSubmit: (v) => {
+      ans.append(answerInput({ placeholder: answerKind === 'chord' ? (seventh ? 'e.g. Fmin7' : 'e.g. Fm') : 'e.g. Bb', onSubmit: (v) => {
         if (answered) return;
         if (answerKind === 'chord') { const p = M.parseChordAnswer(v); if (p.error) return toast(p.error === 'empty' ? 'Type a chord' : p.error); done(p); }
         else { const p = M.parseKeyAnswer(v); if (!p) return toast('Type a note name like Bb or F#'); done(p); }

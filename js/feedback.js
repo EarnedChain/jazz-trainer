@@ -126,7 +126,7 @@ export function explainChord(q, parsed, { requireInversion = true, mode = 'tap' 
     const invOk = userBass === bassPc;
     out.parts.push({ label: 'Inversion', ok: invOk, yours: userInvName || ('bass ' + intervalLabel(parsed.rootPc, userBass)), actual: INV_SHORT[q.inversion], bassOk: invOk });
   }
-  // alias note (e.g. C6 = AMIN7/C): show the parts in the answer's own terms
+  // alias note (e.g. C6 = Amin7/C): show the parts in the answer's own terms
   if (out.correct && sameSet && !(sameRoot && parsed.type === q.type)) {
     out.alias = true;
     out.parts = [{ label: 'Chord', ok: true, yours: `${M.prettyNote(M.preferredRootName(parsed.rootPc, parsed.type))} ${M.qualityLabel(parsed.type)}`, actual: `${M.prettyNote(q.rootName)} ${M.qualityLabel(q.type)}`, sameNotes: true }];

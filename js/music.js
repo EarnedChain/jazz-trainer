@@ -58,7 +58,7 @@ export const CHORD_TYPES = {
   sus4:   { name: 'Sus4',         sym: 'sus4',  tones: [[0,1],[5,4],[7,5]], group: 'triad' },
   maj7:   { name: 'Major 7 (Δ7)', sym: 'Δ7',  tones: [[0,1],[4,3],[7,5],[11,7]], group: 'seventh' },
   dom7:   { name: 'Dominant 7',   sym: '7',     tones: [[0,1],[4,3],[7,5],[10,7]], group: 'seventh' },
-  min7:   { name: 'Minor 7 (MIN7)', sym: 'MIN7',    tones: [[0,1],[3,3],[7,5],[10,7]], group: 'seventh', minor: true },
+  min7:   { name: 'Minor 7 (min7)', sym: 'min7',    tones: [[0,1],[3,3],[7,5],[10,7]], group: 'seventh', minor: true },
   m7b5:   { name: 'Half-dim (ø7)', sym: 'ø7', tones: [[0,1],[3,3],[6,5],[10,7]], group: 'seventh', minor: true },
   dim7:   { name: 'Diminished 7 (°7)', sym: '°7',  tones: [[0,1],[3,3],[6,5],[9,7]], group: 'seventh', minor: true },
   mMaj7:  { name: 'Minor-major 7 (-Δ7)', sym: '-Δ7', tones: [[0,1],[3,3],[7,5],[11,7]], group: 'seventh', minor: true },

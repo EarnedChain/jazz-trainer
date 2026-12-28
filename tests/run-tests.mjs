@@ -86,8 +86,8 @@ eq(P('Cmi7'), ['C', 'min7', 0], 'Cmi7');
 eq(P('CmM7'), ['C', 'mMaj7', 0], 'CmM7');
 eq(P('Cm(maj7)'), ['C', 'mMaj7', 0], 'Cm(maj7)');
 eq(P('C-Δ7'), ['C', 'mMaj7', 0], 'C-Δ7');
-eq(P('CMIN7'), ['C', 'min7', 0], 'CMIN7 new symbol'); eq(P('Cmin7'), ['C', 'min7', 0], 'Cmin7'); eq(P('Cdim7'), ['C', 'dim7', 0], 'Cdim7'); eq(P('CΔ7'), ['C', 'maj7', 0], 'CΔ7'); eq(P('CmMaj7'), ['C', 'mMaj7', 0], 'CmMaj7'); eq(P('Cmin7b5'), ['C', 'm7b5', 0], 'Cmin7b5');
-eq(['maj7','min7','m7b5','dim7','mMaj7','maj7s5'].map((t) => M.qualityLabel(t)).join(' '), 'Δ7 MIN7 ø7 °7 -Δ7 Δ7♯5', 'quality button labels use the new chord symbols');
+eq(P('C' + 'MIN' + '7'), ['C', 'min7', 0], 'uppercase minor-7 symbol still accepted when typed'); eq(P('Cmin7'), ['C', 'min7', 0], 'Cmin7'); eq(P('Cdim7'), ['C', 'dim7', 0], 'Cdim7'); eq(P('CΔ7'), ['C', 'maj7', 0], 'CΔ7'); eq(P('CmMaj7'), ['C', 'mMaj7', 0], 'CmMaj7'); eq(P('Cmin7b5'), ['C', 'm7b5', 0], 'Cmin7b5');
+eq(['maj7','min7','m7b5','dim7','mMaj7','maj7s5'].map((t) => M.qualityLabel(t)).join(' '), 'Δ7 min7 ø7 °7 -Δ7 Δ7♯5', 'quality button labels use the new chord symbols');
 eq(P('Co7'), ['C', 'dim7', 0], 'Co7');
 eq(P('C°7'), ['C', 'dim7', 0], 'C°7');
 eq(P('Cdim'), ['C', 'dim', 0], 'Cdim');
@@ -138,7 +138,7 @@ eq(M.parseScaleAnswer('C melodic minor').scale, 'melMinor', 'melodic minor');
 
 // ---- diatonic chords
 const d = (k, s, deg, sev = true) => M.diatonicChord(k, s, deg, sev).symbol;
-eq(d('Eb', 'major', 1), 'FMIN7', 'ii of Eb = Fm7');
+eq(d('Eb', 'major', 1), 'Fmin7', 'ii of Eb = Fm7');
 eq(d('A', 'major', 3), 'DΔ7', 'IV of A = Dmaj7');
 eq(d('A', 'major', 3, false), 'D', 'IV triad of A');
 eq(d('C', 'major', 6), 'Bø7', 'vii of C');
@@ -234,7 +234,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   dq.ch = M.diatonicChord('Eb', 'major', 5, true);
   const ex = F.explainDegree(dq, M.parseChordAnswer('Cmaj7'));
   eq(ex.correct, false, 'vi Cmaj7 wrong');
-  ok(ex.why[0].startsWith('vi is C; in a major key the vi chord is minor 7, so CMIN7'), 'vi explanation: ' + ex.why[0]);
+  ok(ex.why[0].startsWith('vi is C; in a major key the vi chord is minor 7, so Cmin7'), 'vi explanation: ' + ex.why[0]);
   eq(F.stepPattern('major'), 'W W H W W W H', 'major step pattern');
   eq(F.stepPattern('dorian'), 'W H W W W H W', 'dorian step pattern');
   const b = F.explainScaleBuild(3, 'dorian', new Set([3, 5, 6, 8, 10, 0, 2]));
@@ -463,7 +463,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
   ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  ok(/VERSION = 'jt-v9'/.test(sw), 'service worker cache is jt-v9');
+  ok(/VERSION = 'jt-v10'/.test(sw), 'service worker cache is jt-v10');
   ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
   ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
   ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');

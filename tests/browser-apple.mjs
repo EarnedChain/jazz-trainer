@@ -84,7 +84,7 @@ try {
     // service worker never caches the preview
     await page.evaluate(() => navigator.serviceWorker.ready); await sleep(500);
     const cached = await page.evaluate(async () => { const names = await caches.keys(); const keys = []; for (const n of names) for (const r of await (await caches.open(n)).keys()) keys.push(r.url); return { names, apple: keys.filter((u) => /itunes|mzstatic|\.m4a/.test(u)).length, total: keys.length }; });
-    check(cached.names.includes('jt-v9') && !cached.names.includes('jt-v5') && cached.apple === 0, 'service worker cache jt-v9, no preview audio cached: ' + JSON.stringify(cached));
+    check(cached.names.includes('jt-v10') && !cached.names.includes('jt-v5') && cached.apple === 0, 'service worker cache jt-v10, no preview audio cached: ' + JSON.stringify(cached));
     // Mastery / hear-again list still work
     await clickText(page, '.btn', 'Next tune →'); await sleep(300);
     await clickText(page, '.btn', '📋 Pool & hear tunes'); await page.waitForSelector('dialog[open] .list li');
