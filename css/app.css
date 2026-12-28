@@ -223,7 +223,7 @@ details.why p { margin: 4px 0 0; line-height: 1.4; }
 .cof .chip.cof-btn.sm { font-size: 16px; }
 .cof .chip.cof-btn:active { filter: brightness(1.15); }
 .cof .chip.cof-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-/* dual enharmonic labels (C♯/D♭, F♯/G♭) need to fit inside the circle */
+/* dual enharmonic labels (C♯/D♭, F♯) need to fit inside the circle */
 .cof .chip.cof-btn { font-variant-numeric: tabular-nums; }
 @media (max-width: 359px) { .cof .chip.cof-btn, .cof .chip.cof-btn.sm { font-size: 14px; } }
 /* chromatic degree answer buttons (1, ♭9, 9 … 7): circle of fifths, 1 at 12 o'clock, fifths clockwise */
@@ -242,6 +242,6 @@ details.why p { margin: 4px 0 0; line-height: 1.4; }
 .kb-legend { margin: -2px 2px 4px; }
 .lg-good { color: var(--good); font-weight: 700; } .lg-target { color: #b58cff; font-weight: 700; }
 
-/* quality buttons prefixed with the chosen root (e.g. F♯/G♭Δ7♯5): wrap instead of clipping */
+/* quality buttons prefixed with the chosen root (e.g. F♯Δ7♯5): wrap instead of clipping */
 .qual-grid .chip { white-space: nowrap; line-height: 1.15; padding: 4px 1px; min-width: 0; letter-spacing: -.01em; }
 @media (max-width: 359px) { .qual-grid .chip { font-size: 11px; } }

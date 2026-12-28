@@ -51,8 +51,8 @@ try {
     for (const want of ['B7sus', 'Bmin7', 'BΔ7', 'Bø7', 'B+', 'B°', 'BΔ7♯5', 'Bmin6', 'Bmaj']) check(L.includes(want), w + ': quality button ' + want);
     await pickRoot('C'); await sleep(80); L = await labels();
     check(L.includes('C7sus') && L.includes('Cmin7') && !L.some((x) => x.startsWith('B')), w + ': changing root to C relabels: ' + L.join(' '));
-    await pickRoot('F♯/G♭'); await sleep(80); L = await labels();
-    check(L.includes('F♯/G♭Δ7♯5'), w + ': F♯/G♭ prefix: ' + L.join(' '));
+    await pickRoot('F♯'); await sleep(80); L = await labels();
+    check(L.includes('F♯Δ7♯5'), w + ': F♯ prefix: ' + L.join(' '));
     const layout = await page.evaluate(() => {
       const bs = [...document.querySelectorAll('.qual-grid .chip')];
       const clipped = bs.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map((b) => b.textContent);
@@ -75,11 +75,11 @@ try {
     await page.reload({ waitUntil: 'networkidle0' }); await page.waitForSelector('.answer-card');
   }
   const cases = [
-    ['six:0:0', 'C6', 'C', '6', 'Also known as A min7, 1st inversion'],
-    ['min7:9:0', 'Amin7', 'A', 'min7', 'Also known as C 6, 3rd inversion'],
-    ['m7b5:11:0', 'Bø7', 'B', 'ø7', 'Also known as D min6, 3rd inversion'],
-    ['min6:2:0', 'Dmin6', 'D', 'min6', 'Also known as B ø7, 1st inversion'],
-    ['six:0:2', 'C6 2nd', 'C', '6', 'Also known as A min7, 3rd inversion'],
+    ['six:0:0', 'C6', 'C', '6', 'Also known as Amin7, 1st inversion'],
+    ['min7:9:0', 'Amin7', 'A', 'min7', 'Also known as C6, 3rd inversion'],
+    ['m7b5:11:0', 'Bø7', 'B', 'ø7', 'Also known as Dmin6, 3rd inversion'],
+    ['min6:2:0', 'Dmin6', 'D', 'min6', 'Also known as Bø7, 1st inversion'],
+    ['six:0:2', 'C6 2nd', 'C', '6', 'Also known as Amin7, 3rd inversion'],
   ];
   for (const [chord, typed, rootL, qualL, aka] of cases) {
     await ask(chord, 'type');

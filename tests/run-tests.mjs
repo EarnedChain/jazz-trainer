@@ -195,7 +195,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
     ok(!p.error, 'parse ' + typed);
     const ex = F.explainChord(q, p);
     eq(ex.correct, false, 'wrong quality ' + typed);
-    eq(ex.answerPlain, 'E♭ -Δ7, 3rd inversion', 'plain answer');
+    eq(ex.answerPlain, 'E♭-Δ7, 3rd inversion', 'plain answer');
     eq(ex.slash, 'E♭-Δ7/D', 'slash secondary');
     eq(ex.parts.map((x) => [x.label, x.ok]), [['Root', true], ['Quality', false], ['Inversion', true]], 'parts breakdown ' + typed);
     ok(ex.why.some((w) => /would have G; this chord has G♭/.test(w) && /minor 3rd above E♭/.test(w)), 'note difference explained: ' + ex.why.join(' '));
@@ -463,7 +463,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
   ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  ok(/VERSION = 'jt-v13'/.test(sw), 'service worker cache is jt-v13');
+  ok(/VERSION = 'jt-v14'/.test(sw), 'service worker cache is jt-v14');
   ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
   ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
   ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');
@@ -539,7 +539,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   globalThis.document = { createElement: (t) => new El(t), createTextNode: (t) => ({ text: String(t) }) };
   const textOf = (b) => b.children.map((c) => c.text ?? '').join('');
   const UI = await import('../js/ui.js');
-  eq(UI.CIRCLE_OF_FIFTHS.join(','), '0,7,2,9,4,11,6,1,8,3,10,5', 'circle of fifths order is C G D A E B F#/Gb Db/C# Ab/G# Eb/D# Bb/A# F');
+  eq(UI.CIRCLE_OF_FIFTHS.join(','), '0,7,2,9,4,11,6,1,8,3,10,5', 'circle of fifths order is C G D A E B F# Db/C# Ab/G# Eb/D# Bb/A# F');
   const angleOf = (b) => { const x = parseFloat(b.style.left) - 50, y = parseFloat(b.style.top) - 50; return ((Math.atan2(y, x) * 180 / Math.PI) + 90 + 360) % 360; };
   const checkCircle = (el, name) => {
     ok(el.className.split(' ').includes('cof'), name + ': rendered as a circle (.cof)');
@@ -557,7 +557,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   const picked = [];
   const sel = UI.chooser(UI.ROOT_BUTTONS, { cols: 6, small: true, circle: true, onchange: (v) => picked.push(v) });
   const bs = checkCircle(sel.el, 'chooser');
-  eq(bs.map(textOf).sort().join('|'), UI.ROOT_BUTTONS.map(([, l]) => l).sort().join('|'), 'chooser: labels unchanged (D♭ and dual F♯/G♭ kept)');
+  eq(bs.map(textOf).sort().join('|'), UI.ROOT_BUTTONS.map(([, l]) => l).sort().join('|'), 'chooser: labels unchanged (D♭ and dual F♯ kept)');
   ok(bs.every((b) => b.getAttribute('aria-pressed') === 'false'), 'chooser: nothing selected initially');
   bs.find((b) => +b.dataset.pc === 3).click();
   eq(sel.value, 3, 'chooser: tapping Eb selects pitch class 3'); eq(picked.join(','), '3', 'chooser: onchange gets the pitch class');
@@ -755,7 +755,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
 }
 
 
-// ---- jt-v13: enharmonic twins, min6 label, default chord types
+// ---- jt-v14: enharmonic twins, min6 label, default chord types
 {
   eq(M.qualityLabel('min6'), 'min6', 'minor 6 displayed as min6');
   eq(M.parseChordAnswer('Cm6').type, 'min6', 'typed Cm6 still accepted');
@@ -771,10 +771,10 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   eq(bad.join('; '), '', `enharmonic twins match pitch classes + bass for all roots, 4 types, 4 inversions (${all} cases)`);
   eq(all, 192, 'checked 192 voicings');
   const nm = (r, t, inv) => F.alsoKnownAs({ kind: 'normal', rootPc: r, type: t, inversion: inv });
-  eq(nm(0, 'six', 0), 'Also known as A min7, 1st inversion', 'C6 root position also known as Amin7 1st inversion');
-  eq(nm(9, 'min7', 0), 'Also known as C 6, 3rd inversion', 'Amin7 root position also known as C6 3rd inversion');
-  eq(nm(11, 'm7b5', 0), 'Also known as D min6, 3rd inversion', 'Bø7 root position also known as Dmin6 3rd inversion');
-  eq(nm(2, 'min6', 0), 'Also known as B ø7, 1st inversion', 'Dmin6 root position also known as Bø7 1st inversion');
+  eq(nm(0, 'six', 0), 'Also known as Amin7, 1st inversion', 'C6 root position also known as Amin7 1st inversion');
+  eq(nm(9, 'min7', 0), 'Also known as C6, 3rd inversion', 'Amin7 root position also known as C6 3rd inversion');
+  eq(nm(11, 'm7b5', 0), 'Also known as Dmin6, 3rd inversion', 'Bø7 root position also known as Dmin6 3rd inversion');
+  eq(nm(2, 'min6', 0), 'Also known as Bø7, 1st inversion', 'Dmin6 root position also known as Bø7 1st inversion');
   eq(nm(0, 'maj7', 0), null, 'no also-known-as for Δ7');
   eq(F.alsoKnownAs({ kind: 'rl', rootPc: 0, type: 'min7', inversion: 0 }), null, 'no also-known-as for rootless voicings');
   const okEx = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'six', inversion: 0, notes: M.voiceChord(0, 'six', 0, 48) }, M.parseChordAnswer('C6'), { requireInversion: true });
@@ -785,6 +785,47 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   ok(/function syncQualityLabels/.test(vc), 'quality buttons get the selected root prefix');
   const au = fs.readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
   ok(/dampAt\(rec, start \+ ARP_GAP\)/.test(au), 'arpeggio damps each note when the next starts');
+}
+
+
+// ---- jt-v14: F♯ label, no space between root and quality, 7♭5 tritone symmetry
+{
+  const UI = await import('../js/ui.js');
+  ok(UI.ROOT_BUTTONS.some(([pc, l]) => pc === 6 && l === 'F♯'), 'root button pc 6 is F♯');
+  eq(M.parseChordAnswer('F#7').rootPc, 6, 'typed F# still parses');
+  eq(M.parseChordAnswer('Gb7').rootPc, 6, 'typed Gb still parses');
+  let spaced = [];
+  for (const t of Object.keys(M.CHORD_TYPES)) for (let r = 0; r < 12; r++) for (const inv of [0, 1, 2, 3]) {
+    const rn = M.preferredRootName(r, t);
+    const names = [
+      F.plainChordName(r, t, { inv, inversionMatters: true, rootName: rn }),
+      F.plainChordName(r, t, { rootName: rn }),
+      M.prettySymbol(M.chordSymbol(rn, t)),
+      F.alsoKnownAs({ kind: 'normal', rootPc: r, type: t, inversion: inv }) || '',
+    ];
+    for (const n of names) if (/^[A-G][♭♯]?\s/.test(n) || /as [A-G][♭♯]?\s/.test(n)) spaced.push(n);
+  }
+  eq(spaced.join(' | '), '', 'no space between chord root and quality for all 12 roots × all chord types');
+  eq(F.plainChordName(6, 'six', { rootName: 'F#' }), 'F♯6', 'F♯6 has no space');
+  eq(F.plainChordName(0, 'sus4'), 'Csus4', 'Csus4 has no space');
+  eq(F.plainChordName(0, 'maj', {}), 'Cmaj', 'major triad named Cmaj');
+  // 7♭5 tritone symmetry
+  const voiced = (r, t, inv) => { const n = M.voiceChord(r, t, inv, 48); return { pcs: n.map((x) => M.mod12(x)).sort((a, b) => a - b).join(','), bass: M.mod12(Math.min(...n)) }; };
+  let bad = [], cnt = 0;
+  for (let r = 0; r < 12; r++) for (const inv of [0, 1]) {
+    const tw = F.enharmonicTwin(r, 'dom7b5', inv);
+    cnt++;
+    const a = voiced(r, 'dom7b5', inv), b = voiced(tw.rootPc, tw.type, tw.inversion);
+    if (!tw || tw.type !== 'dom7b5' || tw.rootPc !== (r + 6) % 12 || tw.inversion !== inv + 2 || a.pcs !== b.pcs || a.bass !== b.bass) bad.push(`${r} inv${inv}`);
+  }
+  eq(bad.join(','), '', `7♭5 twins match pitch classes + bass for all 12 roots × root/1st inversion (${cnt} cases)`);
+  eq(F.alsoKnownAs({ kind: 'normal', rootPc: 0, type: 'dom7b5', inversion: 0 }), 'Also known as F♯7♭5, 2nd inversion', 'C7♭5 root position also known as F♯7♭5 2nd inversion');
+  eq(F.alsoKnownAs({ kind: 'normal', rootPc: 0, type: 'dom7b5', inversion: 1 }), 'Also known as F♯7♭5, 3rd inversion', 'C7♭5 1st inversion also known as F♯7♭5 3rd inversion');
+  const vc = fs.readFileSync(new URL('../js/view-chords.js', import.meta.url), 'utf8');
+  ok(/t === 'dom7b5'/.test(vc) && /inv === 0 \|\| inv === 1/.test(vc), '7♭5 questions only generated in root or 1st inversion');
+  ok(/qualSel\.value === 'dom7b5'/.test(vc), 'tap mode hides 2nd/3rd inversion buttons for 7♭5');
+  const au = fs.readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
+  ok(/await pianoReady\(\)/.test(au) && /export async function chord/.test(au), 'playback waits for piano samples to decode');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

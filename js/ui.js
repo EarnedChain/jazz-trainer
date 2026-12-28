@@ -39,7 +39,7 @@ export function toggleRow(label, checked, onchange, sub) {
   inp.addEventListener('change', () => onchange(inp.checked));
   return h('label', { class: 'toggle' }, h('span', {}, label, sub ? h('div', { class: 'small muted' }, sub) : null), inp);
 }
-// Circle of fifths, clockwise from 12 o'clock: C G D A E B F#/Gb Db/C# Ab/G# Eb/D# Bb/A# F
+// Circle of fifths, clockwise from 12 o'clock: C G D A E B F# Db/C# Ab/G# Eb/D# Bb/A# F
 export const CIRCLE_OF_FIFTHS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
 const COF_RADIUS = 40; // % of the circle's width, from centre to each button's centre
 // Arrange 12 note buttons (values = pitch classes 0-11) on a circle of fifths.
@@ -97,7 +97,7 @@ export function answerInput({ placeholder, onSubmit, id }) {
   go.addEventListener('click', submit);
   return { el: h('div', { class: 'answer-input' }, inp, go), input: inp };
 }
-export const ROOT_BUTTONS = [[0, 'C'], [1, 'D♭'], [2, 'D'], [3, 'E♭'], [4, 'E'], [5, 'F'], [6, 'F♯/G♭'], [7, 'G'], [8, 'A♭'], [9, 'A'], [10, 'B♭'], [11, 'B']];
+export const ROOT_BUTTONS = [[0, 'C'], [1, 'D♭'], [2, 'D'], [3, 'E♭'], [4, 'E'], [5, 'F'], [6, 'F♯'], [7, 'G'], [8, 'A♭'], [9, 'A'], [10, 'B♭'], [11, 'B']];
 // single-select chip group (circle: true lays 12 note buttons out as a circle of fifths)
 export function chooser(options, { cols = 6, small = false, value = null, onchange, circle = false } = {}) {
   const useCircle = circle && isTwelveNotes(options);

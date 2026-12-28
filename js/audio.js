@@ -123,13 +123,37 @@ export const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 // Play one note. when = seconds (ctx time), dur = seconds
 export function note(midi, when = 0, dur = 1, vel = 0.8) {
+  // Samples still decoding: wait for them rather than using the synth, keeping the requested delay.
+  if (pianoState !== 'ready' && pianoState !== 'failed') {
+    const c0 = getCtx();
+    const delay = when ? Math.max(0, when - c0.currentTime) : 0;
+    return pianoReady().then(() => note(midi, getCtx().currentTime + delay, dur, vel));
+  }
   const c = getCtx(); const t = Math.max(c.currentTime, when || c.currentTime);
-  if (pianoState === 'idle') loadPiano();
   if (pianoState !== 'failed') {
     const rec = pianoNote(midi, t, dur, vel);
     if (rec) return rec;
   }
   return synthNote(midi, t, dur, vel);
+}
+
+// Wait until the piano samples are fetched + decoded (or really failed / timed out).
+// Only a genuine failure or timeout falls back to the synth — never a first tap that raced ahead of decoding.
+const PIANO_WAIT_MS = 8000;
+export function pianoReady() {
+  if (pianoState === 'ready') return Promise.resolve(true);
+  if (pianoState === 'failed') return Promise.resolve(false);
+  return Promise.race([loadPiano(), new Promise((res) => setTimeout(() => res(pianoState === 'ready'), PIANO_WAIT_MS))]);
+}
+let playSeq = 0;
+// Unlock synchronously inside the user gesture, then run `fn` once the samples are ready.
+async function afterPiano() {
+  unlock();
+  const seq = ++playSeq;
+  if (pianoState !== 'ready') await pianoReady();
+  if (seq !== playSeq) return false; // a newer playback request superseded this one
+  stopAll();
+  return true;
 }
 
 // Original oscillator synth (fallback).
@@ -162,6 +186,7 @@ function synthNote(midi, t, dur = 1, vel = 0.8) {
 }
 
 export function stopAll() {
+  playSeq++; // cancel playback still waiting for the piano samples
   if (!ctx) return;
   const t = ctx.currentTime;
   for (const r of active) {
@@ -184,8 +209,8 @@ function dampAt(rec, when) {
 
 // Chords sound together (polyphonic). Arpeggios are monophonic: each note is damped as the next one starts.
 export const ARP_GAP = 0.22;
-export function chord(midis, { arpeggio = false, dur = 1.8 } = {}) {
-  unlock(); stopAll();
+export async function chord(midis, { arpeggio = false, dur = 1.8 } = {}) {
+  if (!(await afterPiano())) return;
   const t = getCtx().currentTime + 0.03;
   if (!arpeggio) { midis.forEach((m, i) => note(m, t + i * 0.012, dur, 0.7)); return; }
   midis.forEach((m, i) => {
@@ -196,16 +221,16 @@ export function chord(midis, { arpeggio = false, dur = 1.8 } = {}) {
   });
 }
 
-export function scale(midis, { gap = 0.28 } = {}) {
-  unlock(); stopAll();
+export async function scale(midis, { gap = 0.28 } = {}) {
+  if (!(await afterPiano())) return;
   const t = getCtx().currentTime + 0.03;
   midis.forEach((m, i) => note(m, t + i * gap, gap * 1.1, 0.75));
 }
 
 let seqTimer = null;
 // Play melody: notes [[midi, beat, durBeats]], chords [{t, root, kind}] (optional comping), swing 8ths
-export function melody(notes, { bpm = 120, swing = true, chords = null, onEnd = null, transpose = 0 } = {}) {
-  unlock(); stopAll();
+export async function melody(notes, { bpm = 120, swing = true, chords = null, onEnd = null, transpose = 0 } = {}) {
+  if (!(await afterPiano())) return;
   const c = getCtx(); const spb = 60 / bpm; const t0 = c.currentTime + 0.08;
   const sw = (b) => {
     if (!swing) return b;

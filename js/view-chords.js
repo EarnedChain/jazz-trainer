@@ -19,6 +19,11 @@ function candidates() {
   for (const t of cfg.types) for (const r of cfg.roots) {
     const g = M.CHORD_TYPES[t].group;
     if (g === 'ext' || M.isSymmetricalChord(t)) { out.push(`ch:${t}:${r}:0`); continue; } // symmetrical chords: always root position
+    if (t === 'dom7b5') { // tritone-symmetric: 2nd inv = root of the tritone away, 3rd inv = its 1st inv
+      const ok = cfg.inversions.filter((inv) => inv === 0 || inv === 1);
+      for (const inv of (ok.length ? ok : [0])) out.push(`ch:${t}:${r}:${inv}`);
+      continue;
+    }
     for (const inv of cfg.inversions) if (inv < M.inversionCount(t)) out.push(`ch:${t}:${r}:${inv}`);
   }
   for (const rid of cfg.rootless) for (const r of cfg.roots) out.push(`rl:${rid}:${r}`);
@@ -187,6 +192,11 @@ function next() {
   function syncInversionRow() {
     if (!invSel || !invLabel) return;
     const hide = qualSel.value !== null && M.isSymmetricalChord(qualSel.value);
+    // 7♭5 is symmetric at the tritone: only Root and 1st inversion are distinct
+    const tri = qualSel.value === 'dom7b5';
+    [...invSel.btns.entries()].forEach(([v, b]) => { if (v >= 2) b.style.display = tri ? 'none' : ''; });
+    invSel.el.style.gridTemplateColumns = tri ? 'repeat(2, 1fr)' : '';
+    if (tri && (invSel.value ?? 0) >= 2) invSel.set(0);
     invLabel.style.display = hide ? 'none' : '';
     invSel.el.style.display = hide ? 'none' : '';
     if (hide) invSel.set(0);

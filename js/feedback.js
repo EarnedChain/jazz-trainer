@@ -46,7 +46,7 @@ export function spokenFn(fn) {
 export function rootLabel(pc, type) { return M.prettyNote(M.preferredRootName(pc, type)); }
 export function plainChordName(rootPc, type, { inv = null, inversionMatters = false, rootName = null } = {}) {
   const r = M.prettyNote(rootName || M.preferredRootName(rootPc, type));
-  let s = `${r} ${M.qualityLabel(type)}`;
+  let s = `${r}${M.qualityLabel(type)}`;
   if (inversionMatters && inv !== null) s += `, ${INV_SHORT[inv] || 'inversion ' + inv}`;
   return s;
 }
@@ -62,6 +62,8 @@ const ENHARMONIC_TWIN = {
   min7: { type: 'six', shift: 3, dInv: 3 },
   m7b5: { type: 'min6', shift: 3, dInv: 3 },
   min6: { type: 'm7b5', shift: 9, dInv: 1 },
+  // 7♭5 repeats at the tritone: X7♭5 root = (X+6)7♭5 2nd inv; X7♭5 1st inv = (X+6)7♭5 3rd inv
+  dom7b5: { type: 'dom7b5', shift: 6, dInv: 2 },
 };
 export function enharmonicTwin(rootPc, type, inv = 0) {
   const e = ENHARMONIC_TWIN[type];
@@ -73,7 +75,7 @@ export function alsoKnownAs(q) {
   if (!q || q.kind === 'rl' || q.isExt) return null;
   const t = enharmonicTwin(q.rootPc, q.type, q.inversion || 0);
   if (!t) return null;
-  return `Also known as ${M.prettyNote(t.rootName)} ${M.qualityLabel(t.type)}, ${INV_SHORT[t.inversion].toLowerCase()}`;
+  return `Also known as ${M.prettyNote(t.rootName)}${M.qualityLabel(t.type)}, ${INV_SHORT[t.inversion].toLowerCase()}`;
 }
 
 // ---------- user's own chord tones with user's spelling ----------
@@ -152,9 +154,9 @@ export function explainChord(q, parsed, { requireInversion = true, mode = 'tap' 
   // alias note (e.g. C6 = Amin7/C): show the parts in the answer's own terms
   if (out.correct && sameSet && !(sameRoot && parsed.type === q.type)) {
     out.alias = true;
-    out.parts = [{ label: 'Chord', ok: true, yours: `${M.prettyNote(M.preferredRootName(parsed.rootPc, parsed.type))} ${M.qualityLabel(parsed.type)}`, actual: `${M.prettyNote(q.rootName)} ${M.qualityLabel(q.type)}`, sameNotes: true }];
+    out.parts = [{ label: 'Chord', ok: true, yours: `${M.prettyNote(M.preferredRootName(parsed.rootPc, parsed.type))}${M.qualityLabel(parsed.type)}`, actual: `${M.prettyNote(q.rootName)}${M.qualityLabel(q.type)}`, sameNotes: true }];
     if (invMatters) out.parts.push({ label: 'Bass', ok: true, yours: bassName, actual: bassName });
-    out.why.push(`Correct — ${M.prettyNote(parsed.rootName || M.preferredRootName(parsed.rootPc, parsed.type))} ${M.qualityLabel(parsed.type)} has exactly the same notes as ${M.prettyNote(q.rootName)} ${M.qualityLabel(q.type)}, so both count.`);
+    out.why.push(`Correct — ${M.prettyNote(parsed.rootName || M.preferredRootName(parsed.rootPc, parsed.type))}${M.qualityLabel(parsed.type)} has exactly the same notes as ${M.prettyNote(q.rootName)}${M.qualityLabel(q.type)}, so both count.`);
   }
 
   if (!out.correct) {
@@ -177,7 +179,7 @@ export function explainChord(q, parsed, { requireInversion = true, mode = 'tap' 
     }
     if (cmp.identical && (symQ || M.isSymmetricalChord(parsed.type)) && !out.correct) {
       const bassNow = M.prettyNote(q.names?.[bassPc] ?? tgt.find((x) => x.pc === bassPc)?.name ?? '');
-      out.why.push(`${M.qualityLabel(q.type === parsed.type ? q.type : parsed.type)} chords are symmetrical: every inversion has the same shape, so the lowest note is always the root and the chord is named in root position. The lowest note here is ${bassNow}, so it is ${M.prettyNote(q.rootName)} ${M.qualityLabel(q.type)}, root position.`);
+      out.why.push(`${M.qualityLabel(q.type === parsed.type ? q.type : parsed.type)} chords are symmetrical: every inversion has the same shape, so the lowest note is always the root and the chord is named in root position. The lowest note here is ${bassNow}, so it is ${M.prettyNote(q.rootName)}${M.qualityLabel(q.type)}, root position.`);
     }
     if (invMatters && userBass !== bassPc) {
       const bf = spokenFn(bassFn);
