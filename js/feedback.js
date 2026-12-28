@@ -126,7 +126,7 @@ export function explainChord(q, parsed, { requireInversion = true, mode = 'tap' 
     const invOk = userBass === bassPc;
     out.parts.push({ label: 'Inversion', ok: invOk, yours: userInvName || ('bass ' + intervalLabel(parsed.rootPc, userBass)), actual: INV_SHORT[q.inversion], bassOk: invOk });
   }
-  // alias note (e.g. C6 = Am7/C): show the parts in the answer's own terms
+  // alias note (e.g. C6 = AMIN7/C): show the parts in the answer's own terms
   if (out.correct && sameSet && !(sameRoot && parsed.type === q.type)) {
     out.alias = true;
     out.parts = [{ label: 'Chord', ok: true, yours: `${M.prettyNote(M.preferredRootName(parsed.rootPc, parsed.type))} ${M.qualityLabel(parsed.type)}`, actual: `${M.prettyNote(q.rootName)} ${M.qualityLabel(q.type)}`, sameNotes: true }];
@@ -218,9 +218,9 @@ function intervalDescShort(rootPc, pc) {
 
 const QUALITY_PHRASE = {
   maj: 'a major chord', min: 'a minor chord', dim: 'a diminished chord', aug: 'an augmented chord', sus4: 'a sus4 chord',
-  maj7: 'a major 7 chord', dom7: 'a dominant 7 chord', min7: 'a minor 7 chord', m7b5: 'a half-diminished (m7♭5) chord',
+  maj7: 'a major 7 chord', dom7: 'a dominant 7 chord', min7: 'a minor 7 chord', m7b5: 'a half-diminished (ø7) chord',
   dim7: 'a diminished 7 chord', mMaj7: 'a minor-major 7 chord (minor 3rd + major 7th)', aug7: 'an augmented 7 (7♯5) chord',
-  maj7s5: 'a maj7♯5 chord', six: 'a major 6 chord', min6: 'a minor 6 chord',
+  maj7s5: 'a Δ7♯5 chord', six: 'a major 6 chord', min6: 'a minor 6 chord',
 };
 function qualityReason(type, pairs, cmp) {
   const ph = QUALITY_PHRASE[type];
@@ -285,7 +285,7 @@ export function explainScaleName(tonicPc, scaleId, user, { choices = [] } = {}) 
   if (a.length === b.length) {
     const diffs = [];
     for (let i = 1; i < a.length; i++) if (a[i] !== b[i]) diffs.push(i);
-    if (diffs.length && diffs.length <= 3) out.why.push(`From the same tonic, ${M.SCALES[scaleId].name} and ${M.SCALES[user.scale].name.replace(/ \(.*\)/, '').toLowerCase()} differ at ${listAnd(diffs.map((i) => `the ${M.ordinal(i + 1)} note`))}.`);
+    if (diffs.length && diffs.length <= 3) out.why.push(`From the same tonic, ${M.SCALES[scaleId].name} and ${M.SCALES[user.scale].name.replace(/ \(.*\)/, '').toLowerCase()} differ at ${listAnd(diffs.map((i) => `the ${M.chromaticDegreeName(a[i])}`))}.`);
     else if (diffs.length) out.why.push(`From the same tonic, ${M.SCALES[scaleId].name} and ${M.SCALES[user.scale].name.replace(/ \(.*\)/, '').toLowerCase()} differ in ${diffs.length} of their notes.`);
   } else out.why.push(`${M.SCALES[scaleId].name} has ${a.length} notes; ${M.SCALES[user.scale].name} has ${b.length}.`);
   out.why.push(`Pattern of ${M.SCALES[scaleId].name.toLowerCase()}: ${stepPattern(scaleId)} (H = half step, W = whole step).`);
@@ -298,13 +298,13 @@ export function explainScaleBuild(tonicPc, scaleId, sel) {
   const names = M.scaleNoteNames(tonic, scaleId);
   const pcs = M.scalePcs(tonicPc, scaleId);
   const target = new Set(pcs);
-  const missing = pcs.map((p, i) => ({ pc: p, name: names[i], deg: i + 1 })).filter((x) => !sel.has(x.pc));
+  const missing = pcs.map((p, i) => ({ pc: p, name: names[i], deg: M.mod12(p - tonicPc) })).filter((x) => !sel.has(x.pc));
   // extras: spell relative to tonic
   const extra = [...sel].filter((p) => !target.has(p)).map((p) => ({ pc: p, name: M.spellInterval(tonic, M.mod12(p - tonicPc), nearestDegree(scaleId, M.mod12(p - tonicPc))) }));
   const correct = !missing.length && !extra.length;
   const answer = `${M.prettyNote(tonic)} ${M.SCALES[scaleId].name}`;
   const why = [];
-  if (missing.length) why.push(`Missing: ${missing.map((x) => `${M.prettyNote(x.name)} (${M.ordinal(x.deg)} note)`).join(', ')} — shown yellow.`);
+  if (missing.length) why.push(`Missing: ${missing.map((x) => `${M.prettyNote(x.name)} (${M.CHROMATIC_DEGREES[x.deg].label})`).join(', ')} — shown yellow.`);
   if (extra.length) why.push(`Not in the scale: ${extra.map((x) => M.prettyNote(x.name)).join(', ')} — shown red.`);
   why.push(`${answer}: ${names.map(M.prettyNote).join(' ')} — steps ${stepPattern(scaleId)} (H = half, W = whole).`);
   return { correct, answer, why, missing, extra };
@@ -317,7 +317,7 @@ function nearestDegree(scaleId, semis) {
 }
 
 const CHORD_QUALITY_NAME = {
-  maj: 'major', min: 'minor', dim: 'diminished', aug: 'augmented', maj7: 'major 7', dom7: 'dominant 7', min7: 'minor 7', m7b5: 'half-diminished (m7♭5)',
+  maj: 'major', min: 'minor', dim: 'diminished', aug: 'augmented', maj7: 'major 7', dom7: 'dominant 7', min7: 'minor 7', m7b5: 'half-diminished (ø7)',
   dim7: 'diminished 7', mMaj7: 'minor-major 7', maj7s5: 'augmented-major 7', aug7: 'augmented 7',
 };
 // Degree drills
@@ -327,7 +327,7 @@ export function explainDegree(q, user) {
   const { qt, parent, kname, d, seventh, ch, names } = q;
   const kLabel = `${M.prettyNote(kname)} ${PARENTHESIS[parent]}`;
   const degNote = M.prettyNote(names[d]);
-  const numeral = ch.roman.replace(/(maj7|7|ø7|°7|\(maj7\)|\+maj7|\+7)$/, '').replace(/°$/, '°');
+  const numeral = ch.roman.replace(/(-Δ7|Δ7|\+Δ7|7|ø7|°7|\+7)$/, '').replace(/°$/, '°');
   const out = { answer: '', parts: [], why: [], correct: false };
   const scaleList = names.map(M.prettyNote).join(' ');
   if (qt === 'chordOf') {
@@ -340,27 +340,27 @@ export function explainDegree(q, user) {
       out.parts.push({ label: 'Quality', ok: typeOk, yours: M.qualityLabel(user.type), actual: M.qualityLabel(ch.type) });
       if (!rootOk) {
         const idx = names.findIndex((n, i) => M.mod12(q.k + M.SCALES[parent].steps[i]) === user.rootPc);
-        out.why.push(`Count up the scale: ${scaleList}. The ${M.ordinal(d + 1)} note is ${degNote}, so the ${numeral} chord starts on ${degNote}${idx >= 0 ? ` (you picked ${M.prettyNote(names[idx])}, the ${M.ordinal(idx + 1)})` : ''}.`);
+        out.why.push(`Count up the scale: ${scaleList}. The ${M.scaleDegreeName(parent, d)} is ${degNote}, so the ${numeral} chord starts on ${degNote}${idx >= 0 ? ` (you picked ${M.prettyNote(names[idx])}, the ${M.scaleDegreeName(parent, idx)})` : ''}.`);
       }
       if (rootOk && !typeOk) out.why.push(`${numeral} is ${degNote}; in ${PARENTHESIS[parent] === 'major' ? 'a major key' : PARENTHESIS[parent]} the ${numeral} chord is ${CHORD_QUALITY_NAME[ch.type] || M.qualityLabel(ch.type)}, so ${sym} — you said ${M.prettyNote(M.preferredRootName(user.rootPc, user.type))} ${M.qualityLabel(user.type)}.`);
       if (!rootOk && !typeOk) out.why.push(`In ${PARENTHESIS[parent]} the ${numeral} chord is ${CHORD_QUALITY_NAME[ch.type] || M.qualityLabel(ch.type)}, so ${sym}.`);
-    } else out.why.push(`${numeral} = the ${M.ordinal(d + 1)} note of ${kLabel}: ${scaleList}. In ${PARENTHESIS[parent]} it's ${CHORD_QUALITY_NAME[ch.type] || M.qualityLabel(ch.type)} → ${sym}.`);
+    } else out.why.push(`${numeral} = the ${M.scaleDegreeName(parent, d)} of ${kLabel}: ${scaleList}. In ${PARENTHESIS[parent]} it's ${CHORD_QUALITY_NAME[ch.type] || M.qualityLabel(ch.type)} → ${sym}.`);
   } else if (qt === 'keyOf') {
     out.answer = kLabel;
     const chSym = M.prettySymbol(ch.symbol);
-    const ord = M.ordinal(d + 1);
+    const ord = M.scaleDegreeName(parent, d);
     const tonicName = M.prettyNote(kname);
     const rootN = M.prettyNote(ch.rootName);
     if (user && user.pc === q.k) {
       out.correct = true;
-      out.why.push(`${kLabel}: ${scaleList} — ${rootN} is note ${d + 1}.`);
+      out.why.push(`${kLabel}: ${scaleList} — ${rootN} is the ${M.scaleDegreeName(parent, d)}.`);
     } else {
       let s;
       if (d === 0) s = `${chSym} is the tonic chord of ${kLabel}, so the key is ${tonicName} ${PARENTHESIS[parent]}.`;
       else {
         const semis = M.mod12(q.k - ch.rootPc);
         const down = semis > 6 ? 12 - semis : null;
-        s = `${chSym} is built on ${rootN}, the ${ord} note of ${kLabel} (${scaleList}), so the key is ${tonicName} ${PARENTHESIS[parent]}.`;
+        s = `${chSym} is built on ${rootN}, the ${ord} of ${kLabel} (${scaleList}), so the key is ${tonicName} ${PARENTHESIS[parent]}.`;
       }
       if (user) {
         const un = M.prettyNote(user.name || M.PC_NAMES_FLAT[user.pc]);
@@ -371,7 +371,7 @@ export function explainDegree(q, user) {
         else {
           const uc = M.diatonicChord(uName, parent, idx, seventh);
           s += uc.type === ch.type
-            ? ` You said ${uLabel}: there ${rootN} is the ${M.ordinal(idx + 1)} note (${uc.roman}).`
+            ? ` You said ${uLabel}: there ${rootN} is the ${M.scaleDegreeName(parent, idx)} (${uc.roman}).`
             : ` You said ${uLabel}: there the chord on ${rootN} would be ${M.prettySymbol(uc.symbol)}, not ${chSym}.`;
         }
       }
@@ -383,13 +383,13 @@ export function explainDegree(q, user) {
       out.correct = user.pc === M.mod12(q.k + M.SCALES[parent].steps[d]);
       const un = M.prettyNote(user.name || M.PC_NAMES_FLAT[user.pc]);
       const idx = names.findIndex((n, i) => M.mod12(q.k + M.SCALES[parent].steps[i]) === user.pc);
-      if (!out.correct) out.why.push(`${kLabel}: ${scaleList}. Counting from ${M.prettyNote(kname)}, the ${M.ordinal(d + 1)} note is ${degNote}${idx >= 0 ? ` — you picked ${un}, the ${M.ordinal(idx + 1)}` : ` — you picked ${un}, which isn't in the scale`}.`);
+      if (!out.correct) out.why.push(`${kLabel}: ${scaleList}. Counting from ${M.prettyNote(kname)}, the ${M.scaleDegreeName(parent, d)} is ${degNote}${idx >= 0 ? ` — you picked ${un}, the ${M.scaleDegreeName(parent, idx)}` : ` — you picked ${un}, which isn't in the scale`}.`);
     } else out.why.push(`${kLabel}: ${scaleList}.`);
   } else if (qt === 'degreeOf') {
-    out.answer = `${M.ordinal(d + 1)} (${numeral})`;
+    out.answer = `${M.scaleDegreeName(parent, d)} (${numeral})`;
     if (user) {
       out.correct = user === d + 1;
-      if (!out.correct) out.why.push(`${kLabel}: ${scaleList}. ${degNote} is note ${d + 1} counting from ${M.prettyNote(kname)} — you said ${M.ordinal(user)}.`);
+      if (!out.correct) out.why.push(`${kLabel}: ${scaleList}. ${degNote} is the ${M.scaleDegreeName(parent, d)} of ${M.prettyNote(kname)} — you said ${M.scaleDegreeName(parent, user - 1)}.`);
     } else out.why.push(`${kLabel}: ${scaleList}.`);
   }
   return out;
@@ -431,7 +431,7 @@ export function explainChromaticDegree(q, user) {
   const out = { answer: '', parts: [], why: [], correct: false, targetPc };
   // where the note sits relative to the parent scale
   const place = inScale >= 0
-    ? note + ' is the ' + M.ordinal(inScale + 1) + ' note of the ' + kLabel + ' scale (' + scaleList + ').'
+    ? note + ' is the ' + M.scaleDegreeName(parent, inScale) + ' of the ' + kLabel + ' scale (' + scaleList + ').'
     : note + ' is not in the ' + kLabel + ' scale (' + scaleList + '); it is a chromatic note, ' + chromaticNeighbour(kname, parent, semis) + '.';
   const core = degName + ' of ' + tonic + ' = ' + note + ': count ' + semisWord(semis) + ' up from ' + tonic + ' — a ' + info.interval + '.';
   if (qt === 'noteOf') {
@@ -472,16 +472,16 @@ export function explainChromaticDegree(q, user) {
   }
   return out;
 }
-// nearest scale notes around a chromatic note, e.g. "between the 2nd (D) and the 3rd (E)"
+// nearest scale notes around a chromatic note, e.g. "between the 9th (D) and the 3rd (E)"
 function chromaticNeighbour(kname, parent, semis) {
   const steps = M.SCALES[parent].steps;
   const names = M.scaleNoteNames(kname, parent);
   let lo = 0; for (let i = 0; i < steps.length; i++) if (steps[i] < semis) lo = i;
   const hi = (lo + 1) % 7;
-  return 'between the ' + M.ordinal(lo + 1) + ' (' + M.prettyNote(names[lo]) + ') and the ' + M.ordinal(hi + 1) + ' (' + M.prettyNote(names[hi]) + ')';
+  return 'between the ' + M.scaleDegreeName(parent, lo) + ' (' + M.prettyNote(names[lo]) + ') and the ' + M.scaleDegreeName(parent, hi) + ' (' + M.prettyNote(names[hi]) + ')';
 }
 function degreeMixupHint(target, user) {
-  if (Math.abs(target - user) === 1) return 'They are one semitone apart: ♭2 vs 2, ♭3 vs 3, ♭6 vs 6 and ♭7 vs 7 differ by a half step, so count the semitones from the tonic.';
+  if (Math.abs(target - user) === 1) return 'They are one semitone apart: ♭9 vs 9, ♭3 vs 3, ♭13 vs 13 and ♭7 vs 7 differ by a half step, so count the semitones from the tonic.';
   if ((target + user) === 12 && target !== user) return null;
   const a = M.CHROMATIC_DEGREES[target].label.replace('♭', ''), b = M.CHROMATIC_DEGREES[user].label.replace('♭', '');
   if (a === b && target !== user) return 'Same number, different accidental: the ♭ lowers it by a half step.';

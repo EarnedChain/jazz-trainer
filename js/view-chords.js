@@ -143,8 +143,8 @@ function next() {
   function renderAnswer() {
     ansBox.innerHTML = '';
     if (cfg.mode === 'type') {
-      const ai = answerInput({ placeholder: 'e.g. Cmaj7/E, Dm7 1st inv, F#ø7', onSubmit: submitTyped });
-      ansBox.append(ai.el, h('div', { class: 'hint' }, 'Accepts Cmaj7, CΔ7, C-7, Cø7, Co7, C7#5, G7/B, “2nd inversion”, enharmonics (F♯ = G♭).'));
+      const ai = answerInput({ placeholder: 'e.g. CΔ7/E, DMIN7 1st inv, F#ø7', onSubmit: submitTyped });
+      ansBox.append(ai.el, h('div', { class: 'hint' }, 'Accepts CΔ7, CMIN7, C-Δ7, Cø7, C°7 (or Cmaj7, Cm7, CmMaj7, Cdim7), C7#5, G7/B, “2nd inversion”, enharmonics (F♯ = G♭).'));
     } else {
       rootSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, circle: true });
       let quals = cfg.types.slice();

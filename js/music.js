@@ -56,14 +56,14 @@ export const CHORD_TYPES = {
   dim:    { name: 'Diminished',   sym: 'dim',   tones: [[0,1],[3,3],[6,5]], group: 'triad', minor: true },
   aug:    { name: 'Augmented',    sym: 'aug',   tones: [[0,1],[4,3],[8,5]], group: 'triad' },
   sus4:   { name: 'Sus4',         sym: 'sus4',  tones: [[0,1],[5,4],[7,5]], group: 'triad' },
-  maj7:   { name: 'Major 7',      sym: 'maj7',  tones: [[0,1],[4,3],[7,5],[11,7]], group: 'seventh' },
+  maj7:   { name: 'Major 7 (Δ7)', sym: 'Δ7',  tones: [[0,1],[4,3],[7,5],[11,7]], group: 'seventh' },
   dom7:   { name: 'Dominant 7',   sym: '7',     tones: [[0,1],[4,3],[7,5],[10,7]], group: 'seventh' },
-  min7:   { name: 'Minor 7',      sym: 'm7',    tones: [[0,1],[3,3],[7,5],[10,7]], group: 'seventh', minor: true },
-  m7b5:   { name: 'Half-dim (m7♭5)', sym: 'm7b5', tones: [[0,1],[3,3],[6,5],[10,7]], group: 'seventh', minor: true },
-  dim7:   { name: 'Diminished 7', sym: 'dim7',  tones: [[0,1],[3,3],[6,5],[9,7]], group: 'seventh', minor: true },
-  mMaj7:  { name: 'Minor-major 7', sym: 'mMaj7', tones: [[0,1],[3,3],[7,5],[11,7]], group: 'seventh', minor: true },
+  min7:   { name: 'Minor 7 (MIN7)', sym: 'MIN7',    tones: [[0,1],[3,3],[7,5],[10,7]], group: 'seventh', minor: true },
+  m7b5:   { name: 'Half-dim (ø7)', sym: 'ø7', tones: [[0,1],[3,3],[6,5],[10,7]], group: 'seventh', minor: true },
+  dim7:   { name: 'Diminished 7 (°7)', sym: '°7',  tones: [[0,1],[3,3],[6,5],[9,7]], group: 'seventh', minor: true },
+  mMaj7:  { name: 'Minor-major 7 (-Δ7)', sym: '-Δ7', tones: [[0,1],[3,3],[7,5],[11,7]], group: 'seventh', minor: true },
   aug7:   { name: 'Augmented 7 (7♯5)', sym: '7#5', tones: [[0,1],[4,3],[8,5],[10,7]], group: 'seventh' },
-  maj7s5: { name: 'Maj7♯5',       sym: 'maj7#5', tones: [[0,1],[4,3],[8,5],[11,7]], group: 'seventh' },
+  maj7s5: { name: 'Δ7♯5',       sym: 'Δ7#5', tones: [[0,1],[4,3],[8,5],[11,7]], group: 'seventh' },
   six:    { name: 'Major 6',      sym: '6',     tones: [[0,1],[4,3],[7,5],[9,6]], group: 'seventh' },
   min6:   { name: 'Minor 6',      sym: 'm6',    tones: [[0,1],[3,3],[7,5],[9,6]], group: 'seventh', minor: true },
   dom9:   { name: 'Dominant 9',   sym: '9',     tones: [[0,1],[4,3],[7,5],[10,7],[14,9]], group: 'ext' },
@@ -389,7 +389,7 @@ export function romanFor(degree, type, alter = 0, seventh = true) {
   if (lower) r = r.toLowerCase();
   const pre = alter === -1 ? '♭' : alter === 1 ? '♯' : '';
   const suffix = {
-    maj: '', min: '', dim: '°', aug: '+', maj7: 'maj7', dom7: '7', min7: '7', m7b5: 'ø7', dim7: '°7', mMaj7: '(maj7)', maj7s5: '+maj7', aug7: '+7',
+    maj: '', min: '', dim: '°', aug: '+', maj7: 'Δ7', dom7: '7', min7: '7', m7b5: 'ø7', dim7: '°7', mMaj7: '-Δ7', maj7s5: '+Δ7', aug7: '+7',
   }[type] ?? '';
   return pre + r + suffix;
 }
@@ -422,15 +422,15 @@ export function parseKeyAnswer(input) {
 // semis: semitones above the tonic. letter: scale-degree number whose letter is used to spell it.
 export const CHROMATIC_DEGREES = [
   { semis: 0, label: '1', letter: 1, interval: 'unison (tonic)' },
-  { semis: 1, label: '♭2', letter: 2, interval: 'minor 2nd' },
-  { semis: 2, label: '2', letter: 2, interval: 'major 2nd' },
+  { semis: 1, label: '♭9', letter: 2, interval: 'minor 2nd' },
+  { semis: 2, label: '9', letter: 2, interval: 'major 2nd' },
   { semis: 3, label: '♭3', letter: 3, interval: 'minor 3rd' },
   { semis: 4, label: '3', letter: 3, interval: 'major 3rd' },
-  { semis: 5, label: '4', letter: 4, interval: 'perfect 4th' },
-  { semis: 6, label: '♯4/♭5', letter: 4, interval: 'tritone (augmented 4th / diminished 5th)' },
+  { semis: 5, label: '11', letter: 4, interval: 'perfect 4th' },
+  { semis: 6, label: 'Tritone', letter: 4, interval: 'tritone' },
   { semis: 7, label: '5', letter: 5, interval: 'perfect 5th' },
-  { semis: 8, label: '♭6', letter: 6, interval: 'minor 6th' },
-  { semis: 9, label: '6', letter: 6, interval: 'major 6th' },
+  { semis: 8, label: '♭13', letter: 6, interval: 'minor 6th' },
+  { semis: 9, label: '13', letter: 6, interval: 'major 6th' },
   { semis: 10, label: '♭7', letter: 7, interval: 'minor 7th' },
   { semis: 11, label: '7', letter: 7, interval: 'major 7th' },
 ];
@@ -458,8 +458,27 @@ export function spellChromatic(tonicName, semis) {
   }
   return { name, strict, alt };
 }
-// "6th", "♭3", "♯4/♭5" — how a chromatic degree is named in a question
+// "13th", "♭3", "tritone" — how a chromatic degree is named in a question (upper-extension names: 1, 3, 5, 7, 9, 11, 13)
 export function chromaticDegreeName(semis) {
   const l = CHROMATIC_DEGREES[mod12(semis)].label;
-  return /^\d$/.test(l) ? ordinal(+l) : l;
+  return l === 'Tritone' ? 'tritone' : /^\d+$/.test(l) ? ordinal(+l) : l;
+}
+// Keyboard sub-label for a chromatic degree: same as the label, except the tritone is 'TT' so it fits on a piano key.
+export function chromaticDegreeKeyLabel(semis) {
+  const l = CHROMATIC_DEGREES[mod12(semis)].label;
+  return l === 'Tritone' ? 'TT' : l;
+}
+// Parse a typed chromatic degree (not used by the tap-only drill, kept for typed answers): 'b9', '9', '#9', 'b3', '11', 'tritone', 'tt', '#4', 'b5', '#11', 'b13', '13', 'b7', '7', '1'…
+export function parseChromaticDegree(input) {
+  if (!input) return null;
+  const s = String(input).trim().toLowerCase().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\s+/g, '').replace(/(st|nd|rd|th)$/, '');
+  const map = { '1': 0, 'b9': 1, 'b2': 1, '9': 2, '2': 2, 'b3': 3, '#9': 3, '3': 4, '11': 5, '4': 5, 'tritone': 6, 'tt': 6, '#4': 6, 'b5': 6, '#11': 6, '5': 7, 'b13': 8, 'b6': 8, '13': 9, '6': 9, 'b7': 10, '7': 11 };
+  return s in map ? map[s] : null;
+}
+// Upper-extension label/name of the d-th note (0-based) of a parent scale, e.g. major d=5 -> '13' / '13th', aeolian d=5 -> '♭13'.
+export function scaleDegreeLabel(parent, d) {
+  return CHROMATIC_DEGREES[mod12(SCALES[parent].steps[d])].label;
+}
+export function scaleDegreeName(parent, d) {
+  return chromaticDegreeName(SCALES[parent].steps[d]);
 }

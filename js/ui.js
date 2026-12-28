@@ -97,7 +97,7 @@ export function answerInput({ placeholder, onSubmit, id }) {
   go.addEventListener('click', submit);
   return { el: h('div', { class: 'answer-input' }, inp, go), input: inp };
 }
-export const ROOT_BUTTONS = [[0, 'C'], [1, 'C♯/D♭'], [2, 'D'], [3, 'E♭'], [4, 'E'], [5, 'F'], [6, 'F♯/G♭'], [7, 'G'], [8, 'A♭'], [9, 'A'], [10, 'B♭'], [11, 'B']];
+export const ROOT_BUTTONS = [[0, 'C'], [1, 'D♭'], [2, 'D'], [3, 'E♭'], [4, 'E'], [5, 'F'], [6, 'F♯/G♭'], [7, 'G'], [8, 'A♭'], [9, 'A'], [10, 'B♭'], [11, 'B']];
 // single-select chip group (circle: true lays 12 note buttons out as a circle of fifths)
 export function chooser(options, { cols = 6, small = false, value = null, onchange, circle = false } = {}) {
   const useCircle = circle && isTwelveNotes(options);

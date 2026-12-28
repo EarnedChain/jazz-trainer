@@ -15,7 +15,7 @@ const DEF = {
   notePool: 'chromatic', // noteOf / degreeOf: 'chromatic' = all 12 notes (default), 'diatonic' = the 7 notes of the parent scale
 };
 const PARENT_LABEL = { major: 'major', aeolian: 'natural minor', harmMinor: 'harmonic minor', melMinor: 'melodic minor' };
-const QTYPE_LABEL = { chordOf: 'Chord on degree (ii of E♭ = ?)', keyOf: 'Which key? (Gm7 is ii of ?)', noteOf: 'Note on degree (6th of D♭ = ?)', degreeOf: 'Degree of note (F in A♭ = ?)' };
+const QTYPE_LABEL = { chordOf: 'Chord on degree (ii of E♭ = ?)', keyOf: 'Which key? (GMIN7 is ii of ?)', noteOf: 'Note on degree (13th of D♭ = ?)', degreeOf: 'Degree of note (F in A♭ = ?)' };
 let cfg, root, q, answered;
 
 const keyName = (pc, parent) => (SCALE_MINOR(parent) ? M.MINOR_KEY_NAMES : M.KEY_NAMES)[pc];
@@ -192,7 +192,7 @@ function chromaticDegreeQuestion(holder, qt, parent, k, semis) {
   const degLabel = M.CHROMATIC_DEGREES[semis].label;
   const key = `dg:${qt}:${parent}:${k}:c${semis}`;
   const prompt = qt === 'noteOf'
-    ? h('span', {}, 'What is the ', h('b', { style: { color: 'var(--accent)' } }, degName), ' degree of ', h('b', {}, kLabel), '?')
+    ? h('span', {}, 'What is the ', h('b', { style: { color: 'var(--accent)' } }, degName), semis === 6 ? ' of ' : ' degree of ', h('b', {}, kLabel), '?')
     : h('span', {}, 'In ', h('b', {}, kLabel), ', ', h('b', { style: { color: 'var(--accent)' } }, M.prettyNote(sp.name)), ' is which degree?');
   const fb = h('div', { class: 'feedback' });
   const kbh = h('div');
@@ -207,11 +207,11 @@ function chromaticDegreeQuestion(holder, qt, parent, k, semis) {
   function draw() {
     ans.innerHTML = '';
     if (qt === 'degreeOf') {
-      // 12 chromatic degrees in semitone order, 4 × 3, each ≥ 44px tall
-      const sel = chooser(M.CHROMATIC_DEGREES.map((c) => [c.semis, c.label]), { cols: 4, onchange: (v) => !answered && done(v) });
+      // 12 chromatic degrees on a circle of fifths: 1 at 12 o'clock, fifths clockwise (1, 5, 9, 13, 3, 7, Tritone, ♭9, ♭13, ♭3, ♭7, 11)
+      const sel = chooser(M.CHROMATIC_DEGREES.map((c) => [c.semis, c.label]), { cols: 4, circle: true, onchange: (v) => !answered && done(v) });
       sel.el.classList.add('deg12');
       sel.el.setAttribute('aria-label', 'Chromatic degree');
-      for (const [v, b] of sel.btns) { b.dataset.semis = String(v); b.setAttribute('aria-label', 'Degree ' + M.chromaticDegreeName(v)); }
+      for (const [v, b] of sel.btns) { b.dataset.semis = String(v); if (v === 6) b.classList.add('tt'); b.setAttribute('aria-label', 'Degree ' + M.chromaticDegreeName(v)); }
       ans.append(h('div', { class: 'label' }, 'Degree'), sel.el);
       ans._sel = sel;
       return;
@@ -234,17 +234,17 @@ function chromaticDegreeQuestion(holder, qt, parent, k, semis) {
     const tm = tonicMidi(k);
     const steps = M.SCALES[parent].steps;
     const marks = new Map();
-    steps.forEach((st, i) => marks.set(tm + st, { cls: 'on', label: M.prettyNote(names[i]), sub: String(i + 1) }));
+    steps.forEach((st, i) => marks.set(tm + st, { cls: 'on', label: M.prettyNote(names[i]), sub: M.chromaticDegreeKeyLabel(st) }));
     marks.set(tm + 12, { cls: 'on', label: M.prettyNote(names[0]), sub: '8' });
     const tMidi = tm + semis;
-    marks.set(tMidi, { cls: correct ? 'good' : 'target', label: M.prettyNote(sp.name), sub: degLabel });
+    marks.set(tMidi, { cls: correct ? 'good' : 'target', label: M.prettyNote(sp.name), sub: M.chromaticDegreeKeyLabel(semis) });
     let userSemis = null;
     if (user !== null && user !== undefined) userSemis = qt === 'degreeOf' ? user : M.mod12(user.pc - k);
     const missed = !correct && userSemis !== null && userSemis !== semis;
     const missedTonic = missed && userSemis === 0;
     if (missed && !missedTonic) {
       const usp = M.spellChromatic(kname, userSemis);
-      marks.set(tm + userSemis, { cls: 'yours', label: M.prettyNote(usp.name), sub: M.CHROMATIC_DEGREES[userSemis].label });
+      marks.set(tm + userSemis, { cls: 'yours', label: M.prettyNote(usp.name), sub: M.chromaticDegreeKeyLabel(userSemis) });
     }
     marks.set(tm, { cls: 'root', label: tonic, sub: '1', dot: true });
     const [lo, hi] = fitRange([...marks.keys()], 14);
@@ -274,11 +274,11 @@ function degreeQuestion(holder) {
   const kLabel = `${M.prettyNote(kname)} ${PARENT_LABEL[parent]}`;
   const names = M.scaleNoteNames(kname, parent);
   const ch = M.diatonicChord(kname, parent, d, seventh);
-  const numeral = ch.roman.replace(/(maj7|7|ø7|°7|\(maj7\)|\+maj7|\+7)$/, '').replace(/°$/, '°');
+  const numeral = ch.roman.replace(/(-Δ7|Δ7|\+Δ7|7|ø7|°7|\+7)$/, '').replace(/°$/, '°');
   let prompt, sub = '', answerKind, correctText, checkFn;
   if (qt === 'chordOf') {
     prompt = h('span', {}, 'What is the ', h('b', { style: { color: 'var(--accent)' } }, numeral), ' chord in ', h('b', {}, kLabel), '?');
-    sub = seventh ? 'Give the 7th chord (e.g. Fm7)' : 'Give the triad (e.g. Fm)';
+    sub = seventh ? 'Give the 7th chord (e.g. FMIN7)' : 'Give the triad (e.g. Fm)';
     answerKind = 'chord'; correctText = `${M.prettySymbol(ch.symbol)} (${ch.roman})`;
     checkFn = (p) => p.rootPc === ch.rootPc && p.type === ch.type;
   } else if (qt === 'keyOf') {
@@ -286,12 +286,12 @@ function degreeQuestion(holder) {
     answerKind = 'note'; correctText = kLabel;
     checkFn = (p) => p.pc === k;
   } else if (qt === 'noteOf') {
-    prompt = h('span', {}, 'What is the ', h('b', { style: { color: 'var(--accent)' } }, M.ordinal(d + 1)), ' degree of ', h('b', {}, kLabel), '?');
+    prompt = h('span', {}, 'What is the ', h('b', { style: { color: 'var(--accent)' } }, M.scaleDegreeName(parent, d)), ' degree of ', h('b', {}, kLabel), '?');
     answerKind = 'note'; correctText = M.prettyNote(names[d]);
     checkFn = (p) => p.pc === M.mod12(k + M.SCALES[parent].steps[d]);
   } else {
     prompt = h('span', {}, 'In ', h('b', {}, kLabel), ', ', h('b', { style: { color: 'var(--accent)' } }, M.prettyNote(names[d])), ' is which degree?');
-    answerKind = 'degree'; correctText = `${M.ordinal(d + 1)} (${numeral})`;
+    answerKind = 'degree'; correctText = `${M.scaleDegreeName(parent, d)} (${numeral})`;
     checkFn = (n) => n === d + 1;
   }
   const fb = h('div', { class: 'feedback' });
@@ -305,12 +305,13 @@ function degreeQuestion(holder) {
   function draw() {
     ans.innerHTML = '';
     if (answerKind === 'degree') {
-      const sel = chooser([1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]), { cols: 7, onchange: (v) => !answered && done(v) });
+      const sel = chooser([1, 2, 3, 4, 5, 6, 7].map((n) => [n, M.scaleDegreeLabel(parent, n - 1)]), { cols: 7, onchange: (v) => !answered && done(v) });
+      sel.el.classList.add('deg7');
       ans.append(h('div', { class: 'label' }, 'Degree'), sel.el);
       return;
     }
     if (cfg.answerMode === 'type') {
-      ans.append(answerInput({ placeholder: answerKind === 'chord' ? (seventh ? 'e.g. Fm7' : 'e.g. Fm') : 'e.g. Bb', onSubmit: (v) => {
+      ans.append(answerInput({ placeholder: answerKind === 'chord' ? (seventh ? 'e.g. FMIN7' : 'e.g. Fm') : 'e.g. Bb', onSubmit: (v) => {
         if (answered) return;
         if (answerKind === 'chord') { const p = M.parseChordAnswer(v); if (p.error) return toast(p.error === 'empty' ? 'Type a chord' : p.error); done(p); }
         else { const p = M.parseKeyAnswer(v); if (!p) return toast('Type a note name like Bb or F#'); done(p); }
@@ -335,7 +336,7 @@ function degreeQuestion(holder) {
     const tm = tonicMidi(k); const steps = M.SCALES[parent].steps;
     const marks = new Map();
     const scaleMidis = [...steps.map((s) => tm + s), tm + 12];
-    scaleMidis.forEach((m, i) => marks.set(m, { cls: i % 7 === d ? 'root' : 'on', label: M.prettyNote(names[i % 7]), sub: String((i % 7) + 1), dot: i === 0 }));
+    scaleMidis.forEach((m, i) => marks.set(m, { cls: i % 7 === d ? 'root' : 'on', label: M.prettyNote(names[i % 7]), sub: M.scaleDegreeLabel(parent, i % 7) === 'Tritone' ? 'TT' : M.scaleDegreeLabel(parent, i % 7), dot: i === 0 }));
     const [lo, hi] = fitRange(scaleMidis, 14);
     kbh.innerHTML = ''; kbh.append(renderKeyboard({ lo, hi, marks, onKey: (m) => { A.unlock(); A.note(m, 0, 0.8); } }));
     const all = [0, 1, 2, 3, 4, 5, 6].map((i) => { const c = M.diatonicChord(kname, parent, i, seventh); return `${c.roman}: ${M.prettySymbol(c.symbol)}`; }).join(' · ');

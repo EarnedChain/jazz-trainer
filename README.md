@@ -3,11 +3,11 @@
 A personal, phone-first practice app for jazz piano, like Tenuto plus a few things Tenuto doesn't have:
 
 * **Chords**: a keyboard lights up a chord and you name it, inversion included. Tap root, quality and inversion, or type the name (`Cmaj7/E`, `C∆7/E`, `Dm7 1st inversion`, `F#ø7`, `G7/B`, `Bb-7`, enharmonics OK).
-  Covers triads, 7th and 6th chords (maj7, 7, m7, m7♭5, dim7, mMaj7, 7♯5, maj7♯5, 6, m6), extensions (9, maj9, m9, m11, 13, 7♭9, 7♯9, 7alt, 6/9), Bill Evans A/B rootless voicings, and every inversion. Grading compares the actual notes and the bass note, so Am7/C counts for C6 and dim7 enharmonics count.
+  Covers triads, 7th and 6th chords (Δ7, 7, MIN7, ø7, °7, -Δ7, 7♯5, Δ7♯5, 6, m6), extensions (9, maj9, m9, m11, 13, 7♭9, 7♯9, 7alt, 6/9), Bill Evans A/B rootless voicings, and every inversion. Grading compares the actual notes and the bass note, so Am7/C counts for C6 and dim7 enharmonics count.
 * **Scales & degrees**
   * *Name it*: see a scale on the keyboard (tonic marked) and say which one it is.
   * *Build it*: tap the notes of a named scale.
-  * *Degrees*: "What is the ii chord in E♭ major?" (Fm7), "Gm7 is the ii of which major key?" (F), "What is the 6th degree of D♭ major?" (B♭), "In A♭ major, F is which degree?" (6). Works in major, natural, harmonic and melodic minor, with triads or 7th chords.
+  * *Degrees*: "What is the ii chord in E♭ major?" (FMIN7), "GMIN7 is the ii of which major key?" (F), "What is the 13th degree of D♭ major?" (B♭), "In A♭ major, F is which degree?" (13); scale degrees use upper-extension names (1, ♭9, 9, ♭3, 3, 11, tritone, 5, ♭13, 13, ♭7, 7). Works in major, natural, harmonic and melodic minor, with triads or 7th chords.
   * Scales covered: major, the 7 modes, harmonic and melodic minor, lydian dominant, altered, pentatonics, blues, whole tone, both diminished scales.
 * **Standards by ear (Learning pool, default)**: start with ~15 famous tunes. Each new tune is played once with its title shown ("New tune: …"), then quizzed by typing the title (autocomplete and matching are limited to the pool). A tune is *learned* after 3 correct typed answers spread out (≥3 other cards in between, or a new session 15+ min later). A miss shows and replays the title, lowers mastery by 1 and brings the tune back in ~3 cards. When fewer than 8 pool tunes are unlearned, 1–3 new tunes are added automatically (most popular first, verified clip start times preferred). Pool state is in `localStorage` (`pool` key); logic is in `js/pool.js`.
 * **Standards, Full 1,460 mode**: the original quiz — hear a clip, pick from multiple choice or type the title (autocomplete over the 1,460 titles in the iReal Pro *Jazz 1460* playlist).

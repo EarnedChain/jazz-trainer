@@ -61,6 +61,7 @@ function reportAudit(tag, a, expectCircles) {
     check(c.orderOk && c.anglesOk && c.cTop, n + ': C at 12 o\'clock, clockwise fifths: ' + c.labels);
     check(c.overlaps === 0 && c.minGap > 0, n + ': no overlapping buttons (min gap ' + c.minGap + 'px)');
     check(c.minSize >= 44, n + ': tap targets >= 44px (smallest ' + c.minSize + 'px)');
+    if (!/degree circle/.test(tag)) check(/ D♭ /.test(' ' + c.labels + ' ') && !/C♯\/D♭/.test(c.labels), n + ': 7 o clock note is D♭ (not C♯/D♭): ' + c.labels);
     check(c.clipped.length === 0, n + ': no clipped labels' + (c.clipped.length ? ' ' + c.clipped.join(',') : ''));
     check(c.inViewport, n + ': circle fits the screen width');
   }
@@ -84,7 +85,7 @@ for (const [w, hgt] of [[390, 844], [1280, 900]]) {
     reportAudit(tag + ' chords root', await auditPickers(page, ''), 1);
     check((await page.$$('svg.kb')).length === 1, tag + ' chords: piano keyboard still shown as a keyboard');
     await shot('1-chords');
-    await tapPc(page, 0); await clickText(page, '.chip', 'maj7'); await clickText(page, '.chip', 'Root');
+    await tapPc(page, 0); await clickText(page, '.chip', 'Δ7'); await clickText(page, '.chip', 'Root');
     check(await page.$eval('#view .cof button[data-pc="0"]', (b) => b.classList.contains('on')), tag + ' chords: tapped C shows selected state');
     await clickText(page, '.btn', 'Check'); await page.waitForSelector('.feedback.show');
     const fb1 = await page.$eval('.feedback', (e) => e.textContent);
@@ -121,9 +122,13 @@ for (const [w, hgt] of [[390, 844], [1280, 900]]) {
       const prompt = await page.$eval('.prompt', (e) => e.textContent);
       if (qt === 'degreeOf') {
         const a = await auditPickers(page, '');
-        const labels = await page.$$eval('#view .grid.deg12 .chip', (bs) => bs.map((b) => b.textContent.trim()));
-        check(a.circles.length === 0 && labels.join(' ') === '1 ♭2 2 ♭3 3 4 ♯4/♭5 5 ♭6 6 ♭7 7', tag + ' degrees/' + qt + ': answer is a chromatic degree (default all 12), shown as 12 degree buttons, not notes: ' + labels.join(' '));
-        await page.evaluate(() => document.querySelector('#view .grid.deg12 .chip').click());
+        const labels = await page.$$eval('#view .cof.deg12 .chip', (bs) => bs.map((b) => ({ l: b.textContent.trim(), c: +b.dataset.cof })).sort((x, y) => x.c - y.c).map((x) => x.l));
+        check(a.circles.length === 1 && labels.join(' ') === '1 5 9 13 3 7 Tritone ♭9 ♭13 ♭3 ♭7 11', tag + ' degrees/' + qt + ': answer is a chromatic degree (default all 12), shown as a circular circle of fifths of degree buttons, clockwise from 12 o clock: ' + labels.join(' '));
+        reportAudit(tag + ' degrees/' + qt + ' degree circle', a, 1);
+        if (w > 500) { const c = a.circles[0]; const cx = await page.$eval('#view .cof.deg12', (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }); check(Math.abs(cx - w / 2) < 3, tag + ' degrees/' + qt + ': degree circle is centered on desktop (centre ' + Math.round(cx) + ' of ' + w + ')'); }
+        await page.evaluate(() => document.querySelector('#view .cof.deg12 .chip').scrollIntoView({ block: 'center' }));
+        await shot('5-degrees-' + qt);
+        await page.evaluate(() => document.querySelector('#view .cof.deg12 .chip').click());
       } else {
         reportAudit(tag + ' degrees/' + qt, await auditPickers(page, ''), 1);
         await shot('5-degrees-' + qt);

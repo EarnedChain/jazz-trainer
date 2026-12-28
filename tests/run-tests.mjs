@@ -86,6 +86,8 @@ eq(P('Cmi7'), ['C', 'min7', 0], 'Cmi7');
 eq(P('CmM7'), ['C', 'mMaj7', 0], 'CmM7');
 eq(P('Cm(maj7)'), ['C', 'mMaj7', 0], 'Cm(maj7)');
 eq(P('C-Δ7'), ['C', 'mMaj7', 0], 'C-Δ7');
+eq(P('CMIN7'), ['C', 'min7', 0], 'CMIN7 new symbol'); eq(P('Cmin7'), ['C', 'min7', 0], 'Cmin7'); eq(P('Cdim7'), ['C', 'dim7', 0], 'Cdim7'); eq(P('CΔ7'), ['C', 'maj7', 0], 'CΔ7'); eq(P('CmMaj7'), ['C', 'mMaj7', 0], 'CmMaj7'); eq(P('Cmin7b5'), ['C', 'm7b5', 0], 'Cmin7b5');
+eq(['maj7','min7','m7b5','dim7','mMaj7','maj7s5'].map((t) => M.qualityLabel(t)).join(' '), 'Δ7 MIN7 ø7 °7 -Δ7 Δ7♯5', 'quality button labels use the new chord symbols');
 eq(P('Co7'), ['C', 'dim7', 0], 'Co7');
 eq(P('C°7'), ['C', 'dim7', 0], 'C°7');
 eq(P('Cdim'), ['C', 'dim', 0], 'Cdim');
@@ -136,19 +138,19 @@ eq(M.parseScaleAnswer('C melodic minor').scale, 'melMinor', 'melodic minor');
 
 // ---- diatonic chords
 const d = (k, s, deg, sev = true) => M.diatonicChord(k, s, deg, sev).symbol;
-eq(d('Eb', 'major', 1), 'Fm7', 'ii of Eb = Fm7');
-eq(d('A', 'major', 3), 'Dmaj7', 'IV of A = Dmaj7');
+eq(d('Eb', 'major', 1), 'FMIN7', 'ii of Eb = Fm7');
+eq(d('A', 'major', 3), 'DΔ7', 'IV of A = Dmaj7');
 eq(d('A', 'major', 3, false), 'D', 'IV triad of A');
-eq(d('C', 'major', 6), 'Bm7b5', 'vii of C');
+eq(d('C', 'major', 6), 'Bø7', 'vii of C');
 eq(d('F', 'major', 4), 'C7', 'V of F');
-eq(d('A', 'harmMinor', 0), 'AmMaj7', 'i harmonic minor');
+eq(d('A', 'harmMinor', 0), 'A-Δ7', 'i harmonic minor');
 eq(d('A', 'harmMinor', 4), 'E7', 'V harmonic minor');
-eq(d('A', 'harmMinor', 6), 'G#dim7', 'vii°7 harmonic minor');
+eq(d('A', 'harmMinor', 6), 'G#°7', 'vii°7 harmonic minor');
 eq(d('C', 'melMinor', 3), 'F7', 'IV7 melodic minor');
-eq(d('C', 'melMinor', 2), 'Ebmaj7#5', 'III+maj7 melodic minor');
-eq(d('C', 'aeolian', 5), 'Abmaj7', 'bVI natural minor');
+eq(d('C', 'melMinor', 2), 'EbΔ7#5', 'III+maj7 melodic minor');
+eq(d('C', 'aeolian', 5), 'AbΔ7', 'bVI natural minor');
 eq(M.diatonicChord('Eb', 'major', 1).roman, 'ii7', 'roman ii7');
-eq(M.diatonicChord('C', 'aeolian', 5).roman, '♭VImaj7', 'roman bVImaj7');
+eq(M.diatonicChord('C', 'aeolian', 5).roman, '♭VIΔ7', 'roman bVIΔ7');
 eq(M.parseDegree('6th'), 6, 'degree 6th'); eq(M.parseDegree('vi'), 6, 'degree vi'); eq(M.parseDegree('IV'), 4, 'degree IV'); eq(M.parseDegree('five'), 5, 'degree words');
 
 // ---- text melody format
@@ -193,8 +195,8 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
     ok(!p.error, 'parse ' + typed);
     const ex = F.explainChord(q, p);
     eq(ex.correct, false, 'wrong quality ' + typed);
-    eq(ex.answerPlain, 'E♭ mMaj7, 3rd inversion', 'plain answer');
-    eq(ex.slash, 'E♭mMaj7/D', 'slash secondary');
+    eq(ex.answerPlain, 'E♭ -Δ7, 3rd inversion', 'plain answer');
+    eq(ex.slash, 'E♭-Δ7/D', 'slash secondary');
     eq(ex.parts.map((x) => [x.label, x.ok]), [['Root', true], ['Quality', false], ['Inversion', true]], 'parts breakdown ' + typed);
     ok(ex.why.some((w) => /would have G; this chord has G♭/.test(w) && /minor 3rd above E♭/.test(w)), 'note difference explained: ' + ex.why.join(' '));
     ok(!ex.why.some((w) => /slash|\/D/.test(w)), 'never implies slash required');
@@ -232,7 +234,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   dq.ch = M.diatonicChord('Eb', 'major', 5, true);
   const ex = F.explainDegree(dq, M.parseChordAnswer('Cmaj7'));
   eq(ex.correct, false, 'vi Cmaj7 wrong');
-  ok(ex.why[0].startsWith('vi is C; in a major key the vi chord is minor 7, so Cm7'), 'vi explanation: ' + ex.why[0]);
+  ok(ex.why[0].startsWith('vi is C; in a major key the vi chord is minor 7, so CMIN7'), 'vi explanation: ' + ex.why[0]);
   eq(F.stepPattern('major'), 'W W H W W W H', 'major step pattern');
   eq(F.stepPattern('dorian'), 'W H W W W H W', 'dorian step pattern');
   const b = F.explainScaleBuild(3, 'dorian', new Set([3, 5, 6, 8, 10, 0, 2]));
@@ -461,7 +463,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
   ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  ok(/VERSION = 'jt-v8'/.test(sw), 'service worker cache is jt-v8');
+  ok(/VERSION = 'jt-v9'/.test(sw), 'service worker cache is jt-v9');
   ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
   ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
   ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');
@@ -555,7 +557,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   const picked = [];
   const sel = UI.chooser(UI.ROOT_BUTTONS, { cols: 6, small: true, circle: true, onchange: (v) => picked.push(v) });
   const bs = checkCircle(sel.el, 'chooser');
-  eq(bs.map(textOf).sort().join('|'), UI.ROOT_BUTTONS.map(([, l]) => l).sort().join('|'), 'chooser: labels unchanged (dual C♯/D♭ and F♯/G♭ kept)');
+  eq(bs.map(textOf).sort().join('|'), UI.ROOT_BUTTONS.map(([, l]) => l).sort().join('|'), 'chooser: labels unchanged (D♭ and dual F♯/G♭ kept)');
   ok(bs.every((b) => b.getAttribute('aria-pressed') === 'false'), 'chooser: nothing selected initially');
   bs.find((b) => +b.dataset.pc === 3).click();
   eq(sel.value, 3, 'chooser: tapping Eb selects pitch class 3'); eq(picked.join(','), '3', 'chooser: onchange gets the pitch class');
@@ -586,13 +588,17 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   }
   const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
   ok(/\.cof \{[^}]*aspect-ratio: 1 \/ 1/.test(css) && /\.cof \.chip\.cof-btn \{[^}]*position: absolute/.test(css), 'circle CSS: square container, absolutely placed round buttons');
+  { const dsel = UI.chooser(M.CHROMATIC_DEGREES.map((c) => [c.semis, c.label]), { cols: 4, circle: true });
+    const dbs = checkCircle(dsel.el, 'chromatic degree chooser');
+    eq(dbs.slice().sort((a, b) => +a.dataset.cof - +b.dataset.cof).map(textOf).join(' '), '1 5 9 13 3 7 Tritone ♭9 ♭13 ♭3 ♭7 11', 'chromatic degree circle: clockwise from 12 o clock 1 5 9 13 3 7 Tritone ♭9 ♭13 ♭3 ♭7 11');
+    eq(textOf(dbs.find((b) => +b.dataset.pc === 0)), '1', 'chromatic degree circle: 1 is at 12 o clock'); }
   delete globalThis.document;
 }
 
 // ---- chromatic note & degree drills (all 12 notes)
 {
-  eq(M.CHROMATIC_DEGREES.map((c) => c.label).join(' '), '1 ♭2 2 ♭3 3 4 ♯4/♭5 5 ♭6 6 ♭7 7', 'chromatic degree labels');
-  eq([1,2,3,4,5,6,7,8,9,10,11].map((s) => M.chromaticDegreeName(s)).join(' '), '♭2 2nd ♭3 3rd 4th ♯4/♭5 5th ♭6 6th ♭7 7th', 'chromatic degree names in questions');
+  eq(M.CHROMATIC_DEGREES.map((c) => c.label).join(' '), '1 ♭9 9 ♭3 3 11 Tritone 5 ♭13 13 ♭7 7', 'chromatic degree labels (upper extensions, tritone)');
+  eq([1,2,3,4,5,6,7,8,9,10,11].map((s) => M.chromaticDegreeName(s)).join(' '), '♭9 9th ♭3 3rd 11th tritone 5th ♭13 13th ♭7 7th', 'chromatic degree names in questions (upper extensions, tritone)');
   const spell = (t) => [1,2,3,4,5,6,7,8,9,10,11].map((s) => M.spellChromatic(t, s).name).join(' ');
   eq(spell('C'), 'Db D Eb E F F# G Ab A Bb B', 'chromatic spelling from C');
   eq(spell('Eb'), 'Fb F Gb G Ab A Bb Cb C Db D', 'chromatic spelling from Eb');
@@ -617,16 +623,16 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   ok(ex.why[0].includes('3 semitones') && ex.why[0].includes('minor 3rd'), 'chromatic noteOf feedback gives semitones + interval: ' + ex.why[0]);
   ok(ex.why.some((w) => w.includes('You picked G') && w.includes('major 3rd')), 'chromatic noteOf feedback names the picked note and its interval');
   ok(ex.why.some((w) => w.includes('1 semitone above G♭') && w.includes('half step')), 'chromatic noteOf feedback: half-step mixup hint');
-  ok(ex.why.some((w) => w.includes('not in the E♭ major scale') && w.includes('between the 2nd (F) and the 3rd (G)')), 'chromatic noteOf feedback places the note against the parent scale');
+  ok(ex.why.some((w) => w.includes('not in the E♭ major scale') && w.includes('between the 9th (F) and the 3rd (G)')), 'chromatic noteOf feedback places the note against the parent scale');
   ex = F.explainChromaticDegree({ qt: 'noteOf', parent: 'major', kname: 'C', k: 0, semis: 9, names: nm('C', 'major') }, { pc: 9 });
   ok(ex.correct && ex.why.length >= 2, 'chromatic noteOf correct answer still explains');
   ex = F.explainChromaticDegree({ qt: 'noteOf', parent: 'major', kname: 'Db', k: 1, semis: 9, names: nm('Db', 'major') }, { pc: 1 });
   ok(ex.why.some((w) => w.includes('the tonic itself')) && !ex.why.some((w) => w.includes('0 semitones')), 'picking the tonic is described as the tonic: ' + ex.why.join(' | '));
   ex = F.explainChromaticDegree({ qt: 'degreeOf', parent: 'major', kname: 'F#', k: 6, semis: 6, names: nm('F#', 'major') }, 6);
   ok(ex.correct, 'chromatic degreeOf correct');
-  eq(ex.answer, '♯4/♭5 (C, also B♯)', 'chromatic degreeOf answer avoids nested parentheses');
+  eq(ex.answer, 'tritone (C, also B♯)', 'chromatic degreeOf answer avoids nested parentheses');
   ex = F.explainChromaticDegree({ qt: 'degreeOf', parent: 'major', kname: 'F#', k: 6, semis: 2, names: nm('F#', 'major') }, 1);
-  ok(!ex.correct && ex.why.some((w) => w.includes('one semitone apart')), 'chromatic degreeOf: ♭2 vs 2 mixup hint');
+  ok(!ex.correct && ex.why.some((w) => w.includes('one semitone apart')), 'chromatic degreeOf: ♭9 vs 9 mixup hint');
   ok(ex.why[0].includes('2 semitones') && ex.why[0].includes('major 2nd'), 'chromatic degreeOf feedback: semitones + interval');
   ex = F.explainChromaticDegree({ qt: 'degreeOf', parent: 'major', kname: 'Eb', k: 3, semis: 9, names: nm('Eb', 'major') }, 0);
   ok(ex.why.some((w) => w.includes('tonic itself')), 'chromatic degreeOf: answering 1st says tonic');
@@ -642,10 +648,33 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   ok(/for \(let s = 1; s < 12; s\+\+\) out\.push\(`dg:\$\{qt\}:\$\{p\}:\$\{k\}:c\$\{s\}`\)/.test(src), 'chromatic candidates cover the 11 non-tonic semitones');
   ok(/qt === 'noteOf' \|\| qt === 'degreeOf'/.test(src) && /else if \(d > 0\) out\.push\(`dg:\$\{qt\}/.test(src), 'only noteOf/degreeOf use the chromatic pool; diatonic pool kept for the setting');
   ok(/\['chromatic', 'All 12 chromatic'\], \['diatonic', 'Diatonic 7 only'\]/.test(src), 'settings offer All 12 chromatic / Diatonic 7 only');
-  ok(/chooser\(M\.CHROMATIC_DEGREES\.map/.test(src) && /cols: 4/.test(src), 'chromatic degreeOf answers with 12 degree buttons in 4 columns');
-  ok(/\[1, 2, 3, 4, 5, 6, 7\]\.map\(\(n\) => \[n, String\(n\)\]\), \{ cols: 7/.test(src), 'diatonic degreeOf keeps its 1-7 buttons');
+  ok(/chooser\(M\.CHROMATIC_DEGREES\.map/.test(src) && /cols: 4/.test(src), 'chromatic degreeOf answers with 12 degree buttons');
+  ok(/\[1, 2, 3, 4, 5, 6, 7\]\.map\(\(n\) => \[n, M\.scaleDegreeLabel\(parent, n - 1\)\]\), \{ cols: 7/.test(src), 'diatonic degreeOf keeps its 7-button row, labelled with upper extensions');
   const css = fs.readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
-  ok(/\.grid\.deg12 \.chip \{[^}]*min-height: 5\dpx/.test(css), 'chromatic degree buttons are at least 44px tall');
+  ok(/\.cof \.chip\.cof-btn \{[^}]*min-height: 44px/.test(css), 'chromatic degree buttons (circle of fifths) are at least 44px tall');
+  ok(/chooser\(M\.CHROMATIC_DEGREES\.map\(\(c\) => \[c\.semis, c\.label\]\), \{ cols: 4, circle: true/.test(src), 'chromatic degreeOf answer buttons use the circle of fifths');
+  ok(/semis === 6 \? ' of ' : ' degree of '/.test(src), 'tritone prompt omits the word degree');
+  eq([0,1,2,3,4,5,6].map((d) => M.scaleDegreeLabel('major', d)).join(' '), '1 9 3 11 5 13 7', 'diatonic major degree labels 1 9 3 11 5 13 7');
+  eq([0,1,2,3,4,5,6].map((d) => M.scaleDegreeLabel('aeolian', d)).join(' '), '1 9 ♭3 11 5 ♭13 ♭7', 'diatonic natural minor degree labels');
+  eq([0,1,2,3,4,5,6].map((d) => M.scaleDegreeName('major', d)).join(' '), '1st 9th 3rd 11th 5th 13th 7th', 'diatonic major degree names');
+  ok(/Note on degree \(13th of D♭ = \?\)/.test(src), 'settings label example uses the 13th');
+  eq(['tritone', 'TT', '#4', '♯4', 'b5', '♭5', '#11', '♯11'].map((t) => M.parseChromaticDegree(t)).join(','), '6,6,6,6,6,6,6,6', 'typed tritone aliases');
+  eq(['1', 'b9', '♭9', '9', '9th', 'b3', '#9', '3', '11', '5', 'b13', '13', 'b7', '7th', 'x'].map((t) => M.parseChromaticDegree(t)).join(','), '0,1,1,2,2,3,3,4,5,7,8,9,10,11,', 'typed chromatic degree parsing');
+  eq(M.chromaticDegreeKeyLabel(6) + ' ' + M.chromaticDegreeKeyLabel(8), 'TT ♭13', 'keyboard sub-label for the tritone is TT');
+  ok(!/♯4\/♭5|♯11\/♭5/.test(src + fs.readFileSync(new URL('../js/feedback.js', import.meta.url), 'utf8')), 'no ♯4/♭5 or ♯11/♭5 in scale views or feedback');
+  { const bad = /(?<![\w♯♭])(♭[246](?![\d])|[246](nd|th)\b|(?:degree|said|the|is) [246](?![\d\s]*semitone))/;
+    const strip = (t) => t.replace(/\b(minor|major|perfect|augmented|diminished) \d(nd|th)/g, '').replace(/[♭♯]?(2|4|6)(nd|th)?(?= semitones?)/g, '');
+    for (const parent of ['major', 'aeolian', 'harmMinor', 'melMinor']) for (let d = 1; d < 7; d++) for (const qt of ['noteOf', 'degreeOf']) {
+      const kname = 'C'; const names = M.scaleNoteNames(kname, parent); const ch = M.diatonicChord(kname, parent, d, true);
+      const e1 = F.explainDegree({ qt, parent, kname, k: 0, d, seventh: true, ch, names }, qt === 'degreeOf' ? ((d + 1) % 7) + 1 : { pc: 1 });
+      const txt = strip([e1.answer, ...e1.why].join(' | '));
+      ok(!bad.test(txt), 'diatonic ' + qt + ' ' + parent + ' d' + d + ' feedback uses upper-extension degrees: ' + txt);
+    }
+    for (let s = 1; s < 12; s++) for (const qt of ['noteOf', 'degreeOf']) {
+      const e2 = F.explainChromaticDegree({ qt, parent: 'major', kname: 'C', k: 0, semis: s, names: M.scaleNoteNames('C', 'major') }, qt === 'degreeOf' ? (s + 1) % 12 : { pc: (s + 1) % 12 });
+      const txt = strip([e2.answer, ...e2.why].join(' | '));
+      ok(!bad.test(txt) && !/♯4\/♭5|♯11\/♭5/.test(txt), 'chromatic ' + qt + ' +' + s + ' feedback uses upper-extension degrees: ' + txt);
+    } }
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

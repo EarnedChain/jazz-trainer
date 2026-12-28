@@ -226,11 +226,17 @@ details.why p { margin: 4px 0 0; line-height: 1.4; }
 /* dual enharmonic labels (C♯/D♭, F♯/G♭) need to fit inside the circle */
 .cof .chip.cof-btn { font-variant-numeric: tabular-nums; }
 @media (max-width: 359px) { .cof .chip.cof-btn, .cof .chip.cof-btn.sm { font-size: 14px; } }
-/* chromatic degree answer buttons (1, ♭2, 2 … 7): 4 × 3, comfortable iPhone targets */
-.grid.deg12 { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.grid.deg12 .chip { min-height: 52px; font-size: 19px; font-weight: 700; }
-.grid.deg12 .chip.good { background: var(--good); color: #062; }
-.grid.deg12 .chip.bad { background: var(--bad); color: #300; }
+/* chromatic degree answer buttons (1, ♭9, 9 … 7): circle of fifths, 1 at 12 o'clock, fifths clockwise */
+.cof.deg12 .chip.cof-btn { font-size: 17px; font-weight: 700; }
+@media (max-width: 359px) { .cof.deg12 .chip.cof-btn { font-size: 14px; letter-spacing: -.03em; } }
+/* the tritone button says "Tritone" (a word, not a number): slightly smaller so it fits the round button */
+.cof.deg12 .chip.cof-btn.tt { font-size: 12px; letter-spacing: -.02em; }
+@media (max-width: 359px) { .cof.deg12 .chip.cof-btn.tt { font-size: 10.5px; } }
+/* diatonic degree answer buttons (1, 9, 3, 11, 5, 13, 7): one row of 7 */
+.grid.deg7 .chip { font-weight: 700; padding: 0 2px; }
+@media (max-width: 359px) { .grid.deg7 .chip { font-size: 14px; } }
+.deg12 .chip.good { background: var(--good); color: #062; }
+.deg12 .chip.bad { background: var(--bad); color: #300; }
 /* chromatic degree feedback keyboard: target note outside/inside the scale */
 .kb .key.target { fill: #b58cff; stroke: #6d3fd1; stroke-width: 1.2; } .kb .key.black.target { fill: #7d55d6; }
 .kb-legend { margin: -2px 2px 4px; }
