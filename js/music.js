@@ -52,18 +52,20 @@ export function spellInterval(rootName, semis, degree) {
 // tones: [semitones, degree] in chord-tone order (root, 3rd, 5th, 7th/6th, extensions)
 export const CHORD_TYPES = {
   maj:    { name: 'Major',        sym: '',      tones: [[0,1],[4,3],[7,5]], group: 'triad' },
-  min:    { name: 'Minor',        sym: 'm',     tones: [[0,1],[3,3],[7,5]], group: 'triad', minor: true },
-  dim:    { name: 'Diminished',   sym: 'dim',   tones: [[0,1],[3,3],[6,5]], group: 'triad', minor: true },
-  aug:    { name: 'Augmented',    sym: 'aug',   tones: [[0,1],[4,3],[8,5]], group: 'triad' },
+  min:    { name: 'Minor',        sym: 'min',     tones: [[0,1],[3,3],[7,5]], group: 'triad', minor: true },
+  dim:    { name: 'Diminished',   sym: '°',   tones: [[0,1],[3,3],[6,5]], group: 'triad', minor: true },
+  aug:    { name: 'Augmented',    sym: '+',   tones: [[0,1],[4,3],[8,5]], group: 'triad', symmetrical: true },
   sus4:   { name: 'Sus4',         sym: 'sus4',  tones: [[0,1],[5,4],[7,5]], group: 'triad' },
   maj7:   { name: 'Major 7 (Δ7)', sym: 'Δ7',  tones: [[0,1],[4,3],[7,5],[11,7]], group: 'seventh' },
   dom7:   { name: 'Dominant 7',   sym: '7',     tones: [[0,1],[4,3],[7,5],[10,7]], group: 'seventh' },
   min7:   { name: 'Minor 7 (min7)', sym: 'min7',    tones: [[0,1],[3,3],[7,5],[10,7]], group: 'seventh', minor: true },
   m7b5:   { name: 'Half-dim (ø7)', sym: 'ø7', tones: [[0,1],[3,3],[6,5],[10,7]], group: 'seventh', minor: true },
-  dim7:   { name: 'Diminished 7 (°7)', sym: '°7',  tones: [[0,1],[3,3],[6,5],[9,7]], group: 'seventh', minor: true },
+  dim7:   { name: 'Diminished 7 (°7)', sym: '°7',  tones: [[0,1],[3,3],[6,5],[9,7]], group: 'seventh', minor: true, symmetrical: true },
   mMaj7:  { name: 'Minor-major 7 (-Δ7)', sym: '-Δ7', tones: [[0,1],[3,3],[7,5],[11,7]], group: 'seventh', minor: true },
   aug7:   { name: 'Augmented 7 (7♯5)', sym: '7#5', tones: [[0,1],[4,3],[8,5],[10,7]], group: 'seventh' },
   maj7s5: { name: 'Δ7♯5',       sym: 'Δ7#5', tones: [[0,1],[4,3],[8,5],[11,7]], group: 'seventh' },
+  dom7b5: { name: 'Dominant 7♭5 (7♭5)', sym: '7b5', tones: [[0,1],[4,3],[6,5],[10,7]], group: 'seventh' },
+  dom7sus: { name: '7sus',       sym: '7sus', tones: [[0,1],[5,4],[7,5],[10,7]], group: 'seventh' },
   six:    { name: 'Major 6',      sym: '6',     tones: [[0,1],[4,3],[7,5],[9,6]], group: 'seventh' },
   min6:   { name: 'Minor 6',      sym: 'm6',    tones: [[0,1],[3,3],[7,5],[9,6]], group: 'seventh', minor: true },
   dom9:   { name: 'Dominant 9',   sym: '9',     tones: [[0,1],[4,3],[7,5],[10,7],[14,9]], group: 'ext' },
@@ -77,7 +79,7 @@ export const CHORD_TYPES = {
   six9:   { name: '6/9',          sym: '6/9',   tones: [[0,1],[4,3],[7,5],[9,6],[14,9]], group: 'ext' },
 };
 export const TRIADS = ['maj', 'min', 'dim', 'aug', 'sus4'];
-export const SEVENTHS = ['maj7', 'dom7', 'min7', 'm7b5', 'dim7', 'mMaj7', 'aug7', 'maj7s5', 'six', 'min6'];
+export const SEVENTHS = ['maj7', 'dom7', 'min7', 'm7b5', 'dim7', 'mMaj7', 'aug7', 'maj7s5', 'dom7b5', 'dom7sus', 'six', 'min6'];
 export const EXTENSIONS = ['dom9', 'maj9', 'min9', 'min11', 'dom13', 'dom7b9', 'dom7s9', 'alt', 'six9'];
 
 // Rootless voicings (Bill Evans A/B forms). `accept` = qualities counted as correct.
@@ -120,6 +122,9 @@ export function chordPcs(rootPc, typeId) {
 export function inversionCount(typeId) {
   return Math.min(CHORD_TYPES[typeId].tones.length, 4);
 }
+// Symmetrical chords (augmented triad, fully diminished 7th) sound the same in every inversion:
+// the lowest note is always taken as the root, so they are always named in root position.
+export function isSymmetricalChord(typeId) { return !!(CHORD_TYPES[typeId] && CHORD_TYPES[typeId].symmetrical); }
 export const INV_NAMES = ['Root position', '1st inversion', '2nd inversion', '3rd inversion', '4th inversion'];
 
 // Build a close voicing (MIDI numbers) of chord in given inversion, bass in [lowBass, lowBass+11]
@@ -187,6 +192,8 @@ const QUALITY_ALIASES = [
   [/^(mmaj7|m\(maj7\)|minmaj7|-maj7|-Δ7|-Δ|mΔ7|mΔ|m\/maj7|mma7|-ma7|mmaj|minmaj)$/, 'mMaj7'],
   [/^(7#5|aug7|\+7|7\+|7aug|7\(#5\)|augmented7)$/, 'aug7'],
   [/^(maj7#5|\+maj7|Δ#5|Δ7#5|maj7\+|maj7aug|augmaj7|\+Δ7|\+Δ)$/, 'maj7s5'],
+  [/^(7b5|7\(b5\)|dom7b5)$/, 'dom7b5'],
+  [/^(7sus|7sus4|sus7|sus47|7sus\(4\))$/, 'dom7sus'],
   [/^(6|maj6)$/, 'six'],
   [/^(m6|min6|-6|mi6|minor6)$/, 'min6'],
   [/^(9|dom9|dominant9)$/, 'dom9'],
@@ -294,6 +301,11 @@ export function gradeChord(parsed, target, { requireInversion = true } = {}) {
   const bassMatch = parsedBass === targetBass;
   const exact = parsed.rootPc === target.rootPc && parsed.type === target.type;
   if (!sameSet) return { correct: false, sameChord: false };
+  if (isSymmetricalChord(target.type) || isSymmetricalChord(parsed.type)) {
+    // symmetrical chord: named in root position from the lowest note, so the named root must be the bass
+    const named = parsed.rootPc === targetBass && (parsed.bassPc == null || parsed.bassPc === parsed.rootPc) && !(parsed.inversion > 0);
+    return { correct: named, sameChord: true, inversionMatch: named, alias: !exact && named };
+  }
   if (!requireInversion) return { correct: true, sameChord: true, inversionMatch: bassMatch, alias: !exact };
   return { correct: bassMatch, sameChord: true, inversionMatch: bassMatch, alias: !exact };
 }

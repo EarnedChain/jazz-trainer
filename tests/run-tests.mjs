@@ -463,7 +463,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
   ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  ok(/VERSION = 'jt-v11'/.test(sw), 'service worker cache is jt-v11');
+  ok(/VERSION = 'jt-v12'/.test(sw), 'service worker cache is jt-v12');
   ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
   ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
   ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');
@@ -675,6 +675,83 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
       const txt = strip([e2.answer, ...e2.why].join(' | '));
       ok(!bad.test(txt) && !/♯4\/♭5|♯11\/♭5/.test(txt), 'chromatic ' + qt + ' +' + s + ' feedback uses upper-extension degrees: ' + txt);
     } }
+}
+
+
+// ---- symmetrical chords (aug, dim7): always root position, lowest note = root
+{
+  const sym = Object.keys(M.CHORD_TYPES).filter((t) => M.isSymmetricalChord(t));
+  eq(sym.join(','), 'aug,dim7', 'symmetrical chord types are exactly aug and dim7');
+  for (const t of ['dim', 'm7b5', 'maj7s5', 'aug7']) ok(!M.isSymmetricalChord(t), t + ' is not symmetrical');
+  const P = (x) => M.parseChordAnswer(x);
+  // E augmented with E lowest: E+
+  ok(M.gradeChord(P('E+'), { rootPc: 4, type: 'aug', inversion: 0 }).correct, 'E+ correct for E aug, E in bass');
+  ok(M.gradeChord(P('Eaug'), { rootPc: 4, type: 'aug', inversion: 0 }).correct, 'Eaug correct');
+  ok(!M.gradeChord(P('G#aug'), { rootPc: 4, type: 'aug', inversion: 0 }).correct, 'G#aug wrong when E is the lowest note');
+  ok(!M.gradeChord(P('Caug'), { rootPc: 4, type: 'aug', inversion: 0 }).correct, 'Caug wrong when E is the lowest note');
+  ok(!M.gradeChord(P('Eaug/G#'), { rootPc: 8, type: 'aug', inversion: 0 }).correct, 'slash Eaug/G# not accepted for symmetrical chord with G# bass');
+  ok(M.gradeChord(P('G#+'), { rootPc: 8, type: 'aug', inversion: 0 }).correct, 'G#+ correct when G# is lowest');
+  ok(!M.gradeChord(P('E+ 1st inv'), { rootPc: 4, type: 'aug', inversion: 0 }).correct, 'E+ 1st inversion not accepted');
+  // Eb dim7 with Eb lowest
+  ok(M.gradeChord(P('Eb°7'), { rootPc: 3, type: 'dim7', inversion: 0 }).correct, 'Eb°7 correct for Eb dim7, Eb lowest');
+  ok(M.gradeChord(P('D#dim7'), { rootPc: 3, type: 'dim7', inversion: 0 }).correct, 'D#dim7 enharmonic root = lowest note correct');
+  ok(!M.gradeChord(P('Cdim7'), { rootPc: 3, type: 'dim7', inversion: 0 }).correct, 'Cdim7 wrong when Eb is lowest');
+  ok(!M.gradeChord(P('Gbdim7'), { rootPc: 3, type: 'dim7', inversion: 0 }).correct, 'Gbdim7 wrong when Eb is lowest');
+  ok(M.gradeChord({ rootPc: 3, type: 'dim7', inversion: 0, bassName: null, bassPc: 3 }, { rootPc: 3, type: 'dim7', inversion: 0 }).correct, 'tap Eb + °7 root position correct');
+  ok(!M.gradeChord({ rootPc: 0, type: 'dim7', inversion: 0, bassName: null, bassPc: 0 }, { rootPc: 3, type: 'dim7', inversion: 0 }).correct, 'tap C + °7 wrong when Eb is lowest');
+  // non-symmetrical grading unchanged
+  ok(M.gradeChord(P('C6'), { rootPc: 9, type: 'min7', inversion: 1 }).correct, 'C6 still accepted for Amin7/C (non-symmetrical alias)');
+  const ex = F.explainChord({ kind: 'normal', rootPc: 4, rootName: 'E', type: 'aug', inversion: 0, notes: [52, 56, 60] }, P('G#aug'), { requireInversion: true });
+  ok(!ex.correct && ex.why.some((w) => /symmetrical/.test(w) && /lowest note/.test(w)), 'feedback explains symmetrical aug: ' + ex.why.join(' | '));
+  ok(!ex.parts.some((p) => p.label === 'Inversion') && !ex.slash, 'no inversion part or slash for symmetrical chord feedback');
+  const ex2 = F.explainChord({ kind: 'normal', rootPc: 3, rootName: 'Eb', type: 'dim7', inversion: 0, notes: [51, 54, 57, 60] }, null, { requireInversion: true });
+  ok(!/inversion/i.test(ex2.answerPlain) && !ex2.slash, 'symmetrical dim7 reveal: root position, no slash: ' + ex2.answerPlain);
+  const src = fs.readFileSync(new URL('../js/view-chords.js', import.meta.url), 'utf8');
+  ok(/M\.isSymmetricalChord\(t\)\) \{ out\.push\(`ch:\$\{t\}:\$\{r\}:0`\)/.test(src), 'chord candidates: symmetrical chords only generated in root position');
+  ok(/function syncInversionRow/.test(src) && /onchange: \(\) => syncInversionRow\(\)/.test(src), 'tap mode hides inversion row for symmetrical qualities');
+}
+
+
+// ---- triad symbols +, °, min; new qualities 7♯5, 7♭5, 7sus
+{
+  const PT = (x) => M.parseChordAnswer(x).type;
+  eq(['maj', 'min', 'dim', 'aug', 'sus4'].map((t) => M.qualityLabel(t)).join(' '), 'maj min ° + sus4', 'triad quality labels: min, °, +');
+  eq(M.prettySymbol(M.chordSymbol('C', 'aug')), 'C+', 'augmented triad displayed as C+');
+  eq(M.prettySymbol(M.chordSymbol('C', 'dim')), 'C°', 'diminished triad displayed as C°');
+  eq(M.prettySymbol(M.chordSymbol('C', 'min')), 'Cmin', 'minor triad displayed as Cmin');
+  eq(M.prettySymbol(M.chordSymbol('Eb', 'aug', 'G')), 'E♭+/G', 'aug slash symbol uses +');
+  for (const a of ['Caug', 'C+', 'Caugmented']) eq(PT(a), 'aug', a + ' still parses as augmented');
+  for (const a of ['Cdim', 'C°', 'Co']) eq(PT(a), 'dim', a + ' still parses as diminished triad');
+  for (const a of ['Cm', 'Cmin', 'C-', 'Cminor']) eq(PT(a), 'min', a + ' still parses as minor triad');
+  eq(M.qualityLabel('aug7'), '7♯5', '7♯5 label');
+  eq(M.qualityLabel('dom7b5'), '7♭5', '7♭5 label');
+  eq(M.qualityLabel('dom7sus'), '7sus', '7sus label (not 7sus4)');
+  eq(M.chordPcs(0, 'aug7'), [0, 4, 8, 10], '7♯5 intervals');
+  eq(M.chordPcs(0, 'dom7b5'), [0, 4, 6, 10], '7♭5 intervals');
+  eq(M.chordPcs(0, 'dom7sus'), [0, 5, 7, 10], '7sus intervals');
+  eq(M.chordNoteNames('F', 'dom7b5'), ['F', 'A', 'Cb', 'Eb'], 'F7♭5 spelling');
+  eq(M.chordNoteNames('G', 'dom7sus'), ['G', 'C', 'D', 'F'], 'G7sus spelling');
+  for (const t of ['aug7', 'dom7b5', 'dom7sus']) ok(M.SEVENTHS.includes(t), t + ' listed in 7th-chord settings');
+  for (const a of ['C7#5', 'C7♯5', 'Caug7', 'C+7', 'C7+']) eq(PT(a), 'aug7', a + ' parses as 7♯5');
+  for (const a of ['C7b5', 'C7♭5']) eq(PT(a), 'dom7b5', a + ' parses as 7♭5');
+  for (const a of ['C7sus', 'C7sus4']) eq(PT(a), 'dom7sus', a + ' parses as 7sus');
+  eq(PT('Cm7b5'), 'm7b5', 'Cm7b5 still half-diminished');
+  eq(PT('Csus4'), 'sus4', 'Csus4 still sus4');
+  ok(M.gradeChord(M.parseChordAnswer('C7b5'), { rootPc: 0, type: 'dom7b5', inversion: 0 }).correct, 'C7b5 graded correct');
+  ok(M.gradeChord(M.parseChordAnswer('C7sus4'), { rootPc: 0, type: 'dom7sus', inversion: 0 }).correct, 'C7sus4 graded correct for 7sus');
+  ok(!M.gradeChord(M.parseChordAnswer('C7'), { rootPc: 0, type: 'dom7sus', inversion: 0 }).correct, 'C7 wrong for C7sus');
+  ok(M.gradeChord(M.parseChordAnswer('C7b5/E'), { rootPc: 0, type: 'dom7b5', inversion: 1 }).correct, 'C7b5/E correct for 1st inversion');
+  for (const t of ['aug7', 'dom7b5', 'dom7sus']) ok(!M.isSymmetricalChord(t), t + ' is not symmetrical');
+  const exb = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'dom7b5', inversion: 0, notes: [48, 52, 54, 58] }, M.parseChordAnswer('C7'), { requireInversion: true });
+  ok(!exb.correct && /7♭5/.test(exb.answerPlain + ' ' + exb.why.join(' ')), '7♭5 feedback names the quality: ' + exb.answerPlain + ' | ' + exb.why.join(' | '));
+  const exs = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'dom7sus', inversion: 0, notes: [48, 53, 55, 58] }, M.parseChordAnswer('C7'), { requireInversion: true });
+  ok(!exs.correct && /7sus/.test(exs.answerPlain + ' ' + exs.why.join(' ')) && !/7sus4/.test(exs.answerPlain), '7sus feedback names the quality: ' + exs.answerPlain + ' | ' + exs.why.join(' | '));
+  const exa = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'aug', inversion: 0, notes: [48, 52, 56] }, null, { requireInversion: true });
+  ok(/C \+|C\+/.test(exa.answerPlain) && !/aug/.test(exa.answerPlain), 'augmented reveal uses +: ' + exa.answerPlain);
+  const exm = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'min', inversion: 0, notes: [48, 51, 55] }, null, { requireInversion: true });
+  ok(/C ?min/.test(exm.answerPlain), 'minor triad reveal uses min: ' + exm.answerPlain);
+  const exd = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'dim', inversion: 0, notes: [48, 51, 54] }, null, { requireInversion: true });
+  ok(/C ?°(?!7)/.test(exd.answerPlain) && !/dim/.test(exd.answerPlain), 'diminished triad reveal uses °: ' + exd.answerPlain);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

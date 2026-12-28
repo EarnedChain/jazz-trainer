@@ -92,14 +92,15 @@ export function compareChords(user, target) {
  */
 export function explainChord(q, parsed, { requireInversion = true, mode = 'tap' } = {}) {
   const special = q.kind === 'rl' || q.isExt;
-  const invMatters = !special && requireInversion;
+  const symQ = M.isSymmetricalChord(q.type);
+  const invMatters = !special && requireInversion && !symQ;
   const tgt = targetChordNotes(q.rootName, q.type);
   const tgtPcs = tgt.map((x) => x.pc);
   const bassPc = tgtPcs[q.inversion] ?? tgtPcs[0];
   const bassName = M.prettyNote(tgt[q.inversion]?.name ?? tgt[0].name);
   const bassFn = tgt[q.inversion]?.fn ?? 'R';
   const answerPlain = plainChordName(q.rootPc, q.type, { inv: q.inversion, inversionMatters: invMatters, rootName: q.rootName });
-  const slash = q.inversion > 0 && !special ? slashName(q.rootName, q.type, tgt[q.inversion].name) : null;
+  const slash = q.inversion > 0 && !special && !symQ ? slashName(q.rootName, q.type, tgt[q.inversion].name) : null;
   const out = { answerPlain, slash, parts: [], why: [], correct: false, legend: [] };
 
   if (!parsed) {
@@ -151,6 +152,10 @@ export function explainChord(q, parsed, { requireInversion = true, mode = 'tap' 
     }
     if (!cmp.identical && (sameRoot || (!sameRoot && cmp.extra.length + cmp.missing.length <= 2))) {
       out.why.push(noteDiffSentence(parsed, q, usr, tgt, cmp));
+    }
+    if (cmp.identical && (symQ || M.isSymmetricalChord(parsed.type)) && !out.correct) {
+      const bassNow = M.prettyNote(q.names?.[bassPc] ?? tgt.find((x) => x.pc === bassPc)?.name ?? '');
+      out.why.push(`${M.qualityLabel(q.type === parsed.type ? q.type : parsed.type)} chords are symmetrical: every inversion has the same shape, so the lowest note is always the root and the chord is named in root position. The lowest note here is ${bassNow}, so it is ${M.prettyNote(q.rootName)} ${M.qualityLabel(q.type)}, root position.`);
     }
     if (invMatters && userBass !== bassPc) {
       const bf = spokenFn(bassFn);
@@ -220,7 +225,7 @@ const QUALITY_PHRASE = {
   maj: 'a major chord', min: 'a minor chord', dim: 'a diminished chord', aug: 'an augmented chord', sus4: 'a sus4 chord',
   maj7: 'a major 7 chord', dom7: 'a dominant 7 chord', min7: 'a minor 7 chord', m7b5: 'a half-diminished (ø7) chord',
   dim7: 'a diminished 7 chord', mMaj7: 'a minor-major 7 chord (minor 3rd + major 7th)', aug7: 'an augmented 7 (7♯5) chord',
-  maj7s5: 'a Δ7♯5 chord', six: 'a major 6 chord', min6: 'a minor 6 chord',
+  maj7s5: 'a Δ7♯5 chord', dom7b5: 'a dominant 7♭5 chord', dom7sus: 'a 7sus chord (4th instead of 3rd, plus ♭7)', six: 'a major 6 chord', min6: 'a minor 6 chord',
 };
 function qualityReason(type, pairs, cmp) {
   const ph = QUALITY_PHRASE[type];

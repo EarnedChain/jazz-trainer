@@ -17,7 +17,7 @@ function candidates() {
   const out = [];
   for (const t of cfg.types) for (const r of cfg.roots) {
     const g = M.CHORD_TYPES[t].group;
-    if (g === 'ext') { out.push(`ch:${t}:${r}:0`); continue; }
+    if (g === 'ext' || M.isSymmetricalChord(t)) { out.push(`ch:${t}:${r}:0`); continue; } // symmetrical chords: always root position
     for (const inv of cfg.inversions) if (inv < M.inversionCount(t)) out.push(`ch:${t}:${r}:${inv}`);
   }
   for (const rid of cfg.rootless) for (const r of cfg.roots) out.push(`rl:${rid}:${r}`);
@@ -41,7 +41,9 @@ function makeQuestion() {
     return { key, kind, rid: t, rootPc, rootName, type: fullType, accept: rl.accept, notes, names, inversion: 0,
       answer: M.prettySymbol(rootName + M.CHORD_TYPES[fullType].sym), detail: rl.label + ' — root not played' };
   }
-  const type = t, inversion = +inv;
+  const type = t;
+  // symmetrical chords (aug, °7) are always root position, even if a debug key asks for an inversion
+  const inversion = M.isSymmetricalChord(type) ? 0 : +inv;
   const rootName = M.preferredRootName(rootPc, type);
   const isExt = M.CHORD_TYPES[type].group === 'ext';
   const low = isExt ? rand([43, 45, 47, 48]) : rand([48, 50, 52, 53, 55]);
@@ -125,7 +127,7 @@ function next() {
   const nextBtn = h('button', { class: 'btn primary', style: { display: 'none' }, onclick: () => { A.unlock(); next(); if (cfg.autoplay) setTimeout(play, 50); } }, 'Next →');
   const card = h('div', { class: 'card' },
     h('div', { class: 'prompt' }, q.kind === 'rl' ? 'Name this rootless voicing' : 'Name this chord',
-      h('small', {}, q.kind === 'rl' ? 'Root is NOT played — what chord is it?' : (q.isExt ? 'Extended chord' : (cfg.requireInv ? 'Root, quality and inversion (e.g. “1st”)' : 'Inversion optional')))),
+      h('small', {}, q.kind === 'rl' ? 'Root is NOT played — what chord is it?' : (q.isExt ? 'Extended chord' : M.isSymmetricalChord(q.type) ? 'Root and quality — symmetrical chord, always root position' : (cfg.requireInv ? 'Root, quality and inversion (e.g. “1st”)' : 'Inversion optional')))),
     kbHolder,
     h('div', { class: 'row nowrap' },
       h('button', { class: 'btn', onclick: play }, '▶ Hear'),
@@ -139,36 +141,47 @@ function next() {
   const fbCard = h('div', { class: 'card fb-card', style: { display: 'none' } }, fb, h('div', { class: 'actions' }, nextBtn));
   root.append(card, fbCard, answerCard);
 
-  let rootSel, qualSel, invSel;
+  let rootSel, qualSel, invSel, invLabel = null;
   function renderAnswer() {
-    ansBox.innerHTML = '';
+    ansBox.innerHTML = ''; invLabel = null;
     if (cfg.mode === 'type') {
       const ai = answerInput({ placeholder: 'e.g. CΔ7/E, Dmin7 1st inv, F#ø7', onSubmit: submitTyped });
-      ansBox.append(ai.el, h('div', { class: 'hint' }, 'Accepts CΔ7, Cmin7, C-Δ7, Cø7, C°7 (or Cmaj7, Cm7, CmMaj7, Cdim7), C7#5, G7/B, “2nd inversion”, enharmonics (F♯ = G♭).'));
+      ansBox.append(ai.el, h('div', { class: 'hint' }, 'Accepts CΔ7, Cmin7, C-Δ7, Cø7, C°7 (or Cmaj7, Cm7, CmMaj7, Cdim7), C7#5, C7b5, C7sus, G7/B, “2nd inversion”, enharmonics (F♯ = G♭).'));
     } else {
       rootSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, circle: true });
       let quals = cfg.types.slice();
       if (q.kind === 'rl') quals = [...new Set([...quals, 'min7', 'dom7', 'maj7', ...q.accept])];
       quals = Object.keys(M.CHORD_TYPES).filter((t) => quals.includes(t));
-      qualSel = chooser(quals.map((t) => [t, M.qualityLabel(t)]), { cols: 4, small: true });
+      qualSel = chooser(quals.map((t) => [t, M.qualityLabel(t)]), { cols: 4, small: true, onchange: () => syncInversionRow() });
       ansBox.append(h('div', { class: 'label' }, 'Root'), rootSel.el, h('div', { class: 'label' }, 'Quality'), qualSel.el);
       if (q.kind !== 'rl' && !q.isExt) {
         const n = M.inversionCount(q.type);
         const has4 = n > 3 || cfg.types.some((t) => M.CHORD_TYPES[t].group === 'seventh');
         invSel = chooser([[0, 'Root'], [1, '1st'], [2, '2nd'], [3, '3rd']].slice(0, has4 ? 4 : 3), { cols: has4 ? 4 : 3, small: true, value: 0 });
-        ansBox.append(h('div', { class: 'label' }, 'Inversion'), invSel.el);
+        invLabel = h('div', { class: 'label' }, 'Inversion');
+        ansBox.append(invLabel, invSel.el);
+        syncInversionRow();
       } else invSel = null;
       ansBox.append(h('div', { class: 'actions' }, h('button', { class: 'btn primary block', onclick: submitTap }, 'Check')));
     }
+  }
+  // Symmetrical qualities (aug, °7) have no inversions: hide the inversion row and reset to root position.
+  function syncInversionRow() {
+    if (!invSel || !invLabel) return;
+    const hide = qualSel.value !== null && M.isSymmetricalChord(qualSel.value);
+    invLabel.style.display = hide ? 'none' : '';
+    invSel.el.style.display = hide ? 'none' : '';
+    if (hide) invSel.set(0);
   }
   function submitTap() {
     if (answered) return;
     if (rootSel.value === null || qualSel.value === null) { toast('Pick a root and a quality'); return; }
     const type = qualSel.value, rootPc = rootSel.value;
-    const inv = invSel ? (invSel.value ?? 0) : 0;
+    const sym = M.isSymmetricalChord(type);
+    const inv = invSel && !sym ? (invSel.value ?? 0) : 0;
     const pcs = M.chordPcs(rootPc, type);
-    const parsed = { rootPc, type, inversion: inv < pcs.length ? inv : -1, bassName: inv < pcs.length ? null : '?', bassPc: inv < pcs.length ? pcs[inv] : -1, inversionExplicit: !!invSel };
-    grade(parsed, M.prettySymbol(M.preferredRootName(rootPc, type) + M.CHORD_TYPES[type].sym) + (inv ? ` (${M.INV_NAMES[inv]})` : ''));
+    const parsed = { rootPc, type, inversion: inv < pcs.length ? inv : -1, bassName: inv < pcs.length ? null : '?', bassPc: inv < pcs.length ? pcs[inv] : -1, inversionExplicit: !!invSel && !sym };
+    grade(parsed, M.prettySymbol(M.preferredRootName(rootPc, type) + M.CHORD_TYPES[type].sym) + (inv && !sym ? ` (${M.INV_NAMES[inv]})` : ''));
   }
   function submitTyped(text) {
     if (answered) return;
@@ -181,14 +194,14 @@ function next() {
     if (q.isExt) return finish(M.gradeRootQuality(parsed, q.rootPc, [q.type]), parsed, yours);
     const g = M.gradeChord(parsed, { rootPc: q.rootPc, type: q.type, inversion: q.inversion }, { requireInversion: cfg.requireInv });
     let note = '';
-    if (g.sameChord && !g.inversionMatch) note = cfg.requireInv ? 'Right chord, wrong inversion.' : 'Right chord (inversion was different).';
+    if (g.sameChord && !g.inversionMatch && !M.isSymmetricalChord(q.type) && !M.isSymmetricalChord(parsed.type)) note = cfg.requireInv ? 'Right chord, wrong inversion.' : 'Right chord (inversion was different).';
     if (g.correct && g.alias) note = `Same notes — also spelled ${q.answer}.`;
     finish(g.correct, parsed, yours, note);
   }
   function finish(correct, parsed, yours, note = '') {
     answered = true;
     const special = q.kind === 'rl' || q.isExt;
-    const invMatters = !special && cfg.requireInv;
+    const invMatters = !special && cfg.requireInv && !M.isSymmetricalChord(q.type);
     const ex = F.explainChord(q, parsed, { requireInversion: cfg.requireInv, mode: cfg.mode });
     correct = parsed ? ex.correct : false;
     const it = S.answer('chords', q.key, correct, F.plainChordName(q.rootPc, q.type, { inv: q.inversion, inversionMatters: invMatters, rootName: q.rootName }));
