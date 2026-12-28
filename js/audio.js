@@ -1,4 +1,6 @@
-// Small Web Audio piano-ish synth with iOS unlock + silent-switch workaround.
+// Note/chord playback: Salamander Grand Piano samples (CC-BY 3.0, Alexander Holm) via Web Audio,
+// with the original synth kept as a fallback while samples load or if they fail to decode.
+// iOS unlock + silent-switch workaround unchanged.
 let ctx = null, master = null, comp = null;
 const active = new Set();
 let silentEl = null;
@@ -26,6 +28,77 @@ function silentWavUrl() {
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 
+// ---------- Grand piano samples ----------
+// One sample every minor third, C2..C6; any note plays the nearest sample, pitch-shifted by at most 1 semitone
+// (notes below C2 / above C6 shift further from the edge sample).
+export const PIANO_SAMPLES = [[36, 'C2'], [39, 'Ds2'], [42, 'Fs2'], [45, 'A2'], [48, 'C3'], [51, 'Ds3'], [54, 'Fs3'], [57, 'A3'], [60, 'C4'], [63, 'Ds4'], [66, 'Fs4'], [69, 'A4'], [72, 'C5'], [75, 'Ds5'], [78, 'Fs5'], [81, 'A5'], [84, 'C6']];
+const pianoBuffers = new Map();
+let pianoState = 'idle'; // idle | loading | ready | failed
+let pianoPromise = null;
+export function pianoStatus() { return { state: pianoState, loaded: pianoBuffers.size, total: PIANO_SAMPLES.length }; }
+
+// Start downloading the samples right away (no AudioContext needed); decode once a context exists.
+const pianoData = new Map();
+let prefetchPromise = null;
+function prefetchPiano() {
+  if (prefetchPromise) return prefetchPromise;
+  prefetchPromise = Promise.all(PIANO_SAMPLES.map(async ([midi, name]) => {
+    const res = await fetch(new URL('../audio/piano/' + name + '.mp3', import.meta.url));
+    if (!res.ok) throw new Error('piano sample ' + name + ': HTTP ' + res.status);
+    pianoData.set(midi, await res.arrayBuffer());
+  }));
+  prefetchPromise.catch(() => {});
+  return prefetchPromise;
+}
+if (typeof window !== 'undefined' && typeof fetch === 'function') prefetchPiano();
+
+export function loadPiano() {
+  if (pianoPromise) return pianoPromise;
+  const c = getCtx();
+  pianoState = 'loading';
+  pianoPromise = prefetchPiano().then(() => Promise.all(PIANO_SAMPLES.map(async ([midi]) => {
+    const buf = await c.decodeAudioData(pianoData.get(midi).slice(0));
+    pianoBuffers.set(midi, buf);
+  }))).then(() => { pianoState = 'ready'; return true; })
+    .catch((e) => { pianoState = 'failed'; console.warn('Grand piano samples unavailable, using synth fallback:', e && e.message); return false; });
+  return pianoPromise;
+}
+
+function nearestSample(midi) {
+  let best = PIANO_SAMPLES[0][0];
+  for (const [m] of PIANO_SAMPLES) if (Math.abs(m - midi) < Math.abs(best - midi)) best = m;
+  return best;
+}
+
+// Play one sampled piano note. Returns a record like the synth's, or null if the sample isn't loaded.
+function pianoNote(midi, t, dur, vel) {
+  const sm = nearestSample(midi);
+  const buf = pianoBuffers.get(sm);
+  if (!buf) return null;
+  const c = ctx;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = Math.pow(2, (midi - sm) / 12);
+  const g = c.createGain();
+  // gentle warmth: roll off the very top a little
+  const warm = c.createBiquadFilter();
+  warm.type = 'lowpass'; warm.frequency.value = 9000; warm.Q.value = 0.5;
+  src.connect(g); g.connect(warm); warm.connect(master);
+  const level = 1.15 * vel * (midi > 84 ? 0.85 : 1);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(level, t + 0.004);
+  // let the sample ring with its natural decay; when the note is released (dur), damp it like a piano damper
+  const end = t + Math.max(0.08, dur);
+  const release = midi < 48 ? 0.38 : midi < 67 ? 0.28 : 0.2;
+  g.gain.setTargetAtTime(0.0001, end, release / 4);
+  const stopAt = end + release + 0.1;
+  src.start(t);
+  src.stop(stopAt);
+  const rec = { g, oscs: [src], stopAt, piano: true };
+  active.add(rec); src.onended = () => active.delete(rec);
+  return rec;
+}
+
 // Call from a user gesture (tap). Unlocks Web Audio on iOS and routes it through the "playback"
 // audio session so the ring/silent switch doesn't mute it (silent <audio> element trick).
 export function unlock() {
@@ -43,16 +116,25 @@ export function unlock() {
     silentEl.volume = 0.01;
   }
   if (silentEl.paused) silentEl.play().catch(() => {});
+  loadPiano();
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && silentEl) silentEl.pause();
-});
 
 export const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 // Play one note. when = seconds (ctx time), dur = seconds
 export function note(midi, when = 0, dur = 1, vel = 0.8) {
   const c = getCtx(); const t = Math.max(c.currentTime, when || c.currentTime);
+  if (pianoState === 'idle') loadPiano();
+  if (pianoState !== 'failed') {
+    const rec = pianoNote(midi, t, dur, vel);
+    if (rec) return rec;
+  }
+  return synthNote(midi, t, dur, vel);
+}
+
+// Original oscillator synth (fallback).
+function synthNote(midi, t, dur = 1, vel = 0.8) {
+  const c = ctx;
   const f = midiToFreq(midi);
   const g = c.createGain(); const filt = c.createBiquadFilter();
   filt.type = 'lowpass';

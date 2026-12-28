@@ -463,7 +463,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
   ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  ok(/VERSION = 'jt-v10'/.test(sw), 'service worker cache is jt-v10');
+  ok(/VERSION = 'jt-v11'/.test(sw), 'service worker cache is jt-v11');
   ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
   ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
   ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');

@@ -86,3 +86,7 @@ tests/                unit tests and browser smoke test
 * **Melodies**: only US public-domain songs (published in 1930 or earlier). Notes and chords come from the first 8 bars of the refrain in the [OpenEWLD](https://github.com/00sapo/OpenEWLD) public-domain lead-sheet dataset (a subset of Wikifonia). OpenEWLD's own "public domain" rule is based on authors' death dates, so the app also filters by publication year, 1930 or earlier.
 * **Vocals**: every clip has a `vocals` flag (checked on the clipped section with a Demucs vocal stem plus a PANNs singing/speech tagger). Clips with `vocals: true` stay in the quiz and just show a small 🎤 badge. A swapped recording carries `replaces: <old video id>` so per-clip stats move over.
 * **Copyrighted standards**: these are never transcribed. They only play as YouTube clips through YouTube's official embedded player.
+
+## Audio
+
+Note and chord playback uses samples from the Salamander Grand Piano V3 by Alexander Holm, licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/), from https://archive.org/details/SalamanderGrandPianoV3. Samples were trimmed, resampled to 32 kHz and encoded as MP3.
