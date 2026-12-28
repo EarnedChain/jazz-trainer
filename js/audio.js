@@ -171,10 +171,29 @@ export function stopAll() {
   clearTimeout(seqTimer);
 }
 
+// Damp a sounding note at time `when` with a short (~30 ms) release so there's no click.
+const ARP_RELEASE = 0.03;
+function dampAt(rec, when) {
+  if (!rec) return;
+  try {
+    rec.g.gain.cancelScheduledValues(when);
+    rec.g.gain.setTargetAtTime(0.0001, when, ARP_RELEASE / 3);
+    rec.oscs.forEach((o) => { try { o.stop(when + ARP_RELEASE + 0.05); } catch {} });
+  } catch {}
+}
+
+// Chords sound together (polyphonic). Arpeggios are monophonic: each note is damped as the next one starts.
+export const ARP_GAP = 0.22;
 export function chord(midis, { arpeggio = false, dur = 1.8 } = {}) {
   unlock(); stopAll();
   const t = getCtx().currentTime + 0.03;
-  midis.forEach((m, i) => note(m, t + (arpeggio ? i * 0.22 : i * 0.012), arpeggio ? dur + (midis.length - i) * 0.22 : dur, 0.7));
+  if (!arpeggio) { midis.forEach((m, i) => note(m, t + i * 0.012, dur, 0.7)); return; }
+  midis.forEach((m, i) => {
+    const start = t + i * ARP_GAP;
+    const last = i === midis.length - 1;
+    const rec = note(m, start, last ? dur : ARP_GAP, 0.7);
+    if (!last) dampAt(rec, start + ARP_GAP);
+  });
 }
 
 export function scale(midis, { gap = 0.28 } = {}) {

@@ -54,6 +54,28 @@ export function slashName(rootName, type, bassName) {
   return M.prettySymbol(M.chordSymbol(rootName, type, bassName));
 }
 
+// Enharmonic twin of a 6 / min7 / ø7 / min6 chord, same notes and same bass, with its exact inversion.
+// X6 (inv i) = (X + 9)min7 (inv i+1); Xmin7 (inv i) = (X + 3)6 (inv i+3);
+// Xø7 (inv i) = (X + 3)min6 (inv i+3); Xmin6 (inv i) = (X + 9)ø7 (inv i+1).
+const ENHARMONIC_TWIN = {
+  six: { type: 'min7', shift: 9, dInv: 1 },
+  min7: { type: 'six', shift: 3, dInv: 3 },
+  m7b5: { type: 'min6', shift: 3, dInv: 3 },
+  min6: { type: 'm7b5', shift: 9, dInv: 1 },
+};
+export function enharmonicTwin(rootPc, type, inv = 0) {
+  const e = ENHARMONIC_TWIN[type];
+  if (!e) return null;
+  const pc = M.mod12(rootPc + e.shift);
+  return { rootPc: pc, rootName: M.preferredRootName(pc, e.type), type: e.type, inversion: (inv + e.dInv) % 4 };
+}
+export function alsoKnownAs(q) {
+  if (!q || q.kind === 'rl' || q.isExt) return null;
+  const t = enharmonicTwin(q.rootPc, q.type, q.inversion || 0);
+  if (!t) return null;
+  return `Also known as ${M.prettyNote(t.rootName)} ${M.qualityLabel(t.type)}, ${INV_SHORT[t.inversion].toLowerCase()}`;
+}
+
 // ---------- user's own chord tones with user's spelling ----------
 export function userChordNotes(parsed) {
   let rn = parsed.rootName && M.parseNoteName(parsed.rootName) && M.parseNoteName(parsed.rootName).pc === parsed.rootPc ? parsed.rootName : null;

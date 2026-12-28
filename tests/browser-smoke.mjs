@@ -35,7 +35,7 @@ for (const [w, hgt] of [[390, 844], [430, 932]]) {
     if (overflow) throw new Error('horizontal page overflow');
     await shot('1-chords-question');
     // answer: pick C, maj7, Root, Check
-    await clickText('.chip', 'C'); await clickText('.chip', 'Δ7'); await clickText('.chip', 'Root'); await clickText('.btn', 'Check');
+    await clickText('.chip', 'C'); await clickText('.qual-grid .chip', 'CΔ7');; await clickText('.chip', 'Root'); await clickText('.btn', 'Check');
     await page.waitForSelector('.feedback.show');
     await shot('2-chords-feedback');
     // tap targets >= 44px

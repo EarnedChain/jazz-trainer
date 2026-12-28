@@ -7,7 +7,8 @@ import { explainBlock } from './ui.js';
 import { h, toast, openSheet, toggleRow, chipSelect, segmented, rand, setStreak, answerInput, ROOT_BUTTONS, chooser } from './ui.js';
 
 const DEF = {
-  types: ['maj', 'min', 'dim', 'aug', 'maj7', 'dom7', 'min7', 'm7b5', 'dim7', 'mMaj7', 'six', 'min6'],
+  types: ['maj', 'min', 'dim', 'aug', 'maj7', 'dom7', 'min7', 'm7b5', 'dim7', 'mMaj7', 'aug7', 'maj7s5', 'dom7b5', 'dom7sus', 'six', 'min6'],
+  typesMig: 13,
   rootless: [], roots: [0,1,2,3,4,5,6,7,8,9,10,11], inversions: [0, 1, 2, 3],
   requireInv: true, mode: 'tap', autoplay: true, arpeggio: false, autoNext: false,
 };
@@ -112,7 +113,15 @@ function legendEl(legend) {
 // DOM for chord feedback
 
 export function mount(el) {
+  // One-time migration (jt-v13): add 7♯5, Δ7♯5, 7♭5 and 7sus to saved chord settings; users can still turn them off afterwards.
+  const savedBefore = S.load().settings.chords;
+  const needsMig = !savedBefore || savedBefore.typesMig !== 13;
   cfg = S.getSettings('chords', DEF);
+  if (needsMig) {
+    cfg.types = [...new Set([...(cfg.types || []), 'aug7', 'maj7s5', 'dom7b5', 'dom7sus'])];
+    cfg.typesMig = 13;
+    S.save();
+  }
   root = el; next();
 }
 
@@ -148,12 +157,14 @@ function next() {
       const ai = answerInput({ placeholder: 'e.g. CΔ7/E, Dmin7 1st inv, F#ø7', onSubmit: submitTyped });
       ansBox.append(ai.el, h('div', { class: 'hint' }, 'Accepts CΔ7, Cmin7, C-Δ7, Cø7, C°7 (or Cmaj7, Cm7, CmMaj7, Cdim7), C7#5, C7b5, C7sus, G7/B, “2nd inversion”, enharmonics (F♯ = G♭).'));
     } else {
-      rootSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, circle: true });
+      rootSel = chooser(ROOT_BUTTONS, { cols: 6, small: true, circle: true, onchange: () => syncQualityLabels() });
       let quals = cfg.types.slice();
       if (q.kind === 'rl') quals = [...new Set([...quals, 'min7', 'dom7', 'maj7', ...q.accept])];
       quals = Object.keys(M.CHORD_TYPES).filter((t) => quals.includes(t));
       qualSel = chooser(quals.map((t) => [t, M.qualityLabel(t)]), { cols: 4, small: true, onchange: () => syncInversionRow() });
+      qualSel.el.classList.add('qual-grid');
       ansBox.append(h('div', { class: 'label' }, 'Root'), rootSel.el, h('div', { class: 'label' }, 'Quality'), qualSel.el);
+      syncQualityLabels();
       if (q.kind !== 'rl' && !q.isExt) {
         const n = M.inversionCount(q.type);
         const has4 = n > 3 || cfg.types.some((t) => M.CHORD_TYPES[t].group === 'seventh');
@@ -164,6 +175,13 @@ function next() {
       } else invSel = null;
       ansBox.append(h('div', { class: 'actions' }, h('button', { class: 'btn primary block', onclick: submitTap }, 'Check')));
     }
+  }
+  // Once a root is picked, quality buttons show the full chord name (B + 7sus -> B7sus); bare symbols until then.
+  function syncQualityLabels() {
+    if (!qualSel || !rootSel) return;
+    const rp = rootSel.value;
+    const pre = rp === null || rp === undefined ? '' : (ROOT_BUTTONS.find(([pc]) => pc === rp)?.[1] ?? '');
+    qualSel.btns.forEach((b, t) => { b.textContent = pre + M.qualityLabel(t); });
   }
   // Symmetrical qualities (aug, °7) have no inversions: hide the inversion row and reset to root position.
   function syncInversionRow() {
@@ -214,6 +232,8 @@ function next() {
     fbCard.style.display = '';
     answerCard.style.display = 'none';
     const extra = [];
+    const aka = q.kind !== 'rl' ? F.alsoKnownAs(q) : null;
+    if (aka) extra.unshift(h('p', { class: 'small aka', style: { margin: '6px 0 0' } }, aka));
     if (q.kind === 'rl') extra.push(h('p', { class: 'small muted', style: { margin: '6px 0 0' } }, 'Rootless voicing — accepted: ', q.accept.map((t) => M.prettySymbol(q.rootName + M.CHORD_TYPES[t].sym)).join(', ')));
     extra.push(h('div', { class: 'row small muted', style: { margin: '4px 0 0', justifyContent: 'space-between' } }, h('span', {}, `This chord: ${it.c}/${it.n} correct`),
       h('button', { class: 'btn ghost small', style: { minHeight: '44px', padding: '0 10px' }, onclick: () => { answerCard.style.display = ''; } }, 'Show my answer')));

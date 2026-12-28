@@ -3,7 +3,7 @@
 A personal, phone-first practice app for jazz piano, like Tenuto plus a few things Tenuto doesn't have:
 
 * **Chords**: a keyboard lights up a chord and you name it, inversion included. Tap root, quality and inversion, or type the name (`Cmaj7/E`, `C∆7/E`, `Dm7 1st inversion`, `F#ø7`, `G7/B`, `Bb-7`, enharmonics OK).
-  Covers triads (maj, min, °, +, sus4), 7th and 6th chords (Δ7, 7, min7, ø7, °7, -Δ7, 7♯5, Δ7♯5, 7♭5, 7sus, 6, m6), extensions (9, maj9, m9, m11, 13, 7♭9, 7♯9, 7alt, 6/9), Bill Evans A/B rootless voicings, and every inversion. Grading compares the actual notes and the bass note, so Am7/C counts for C6 and dim7 enharmonics count.
+  Covers triads (maj, min, °, +, sus4), 7th and 6th chords (Δ7, 7, min7, ø7, °7, -Δ7, 7♯5, Δ7♯5, 7♭5, 7sus, 6, min6), extensions (9, maj9, m9, m11, 13, 7♭9, 7♯9, 7alt, 6/9), Bill Evans A/B rootless voicings, and every inversion. Grading compares the actual notes and the bass note, so Am7/C counts for C6 and dim7 enharmonics count.
 * **Scales & degrees**
   * *Name it*: see a scale on the keyboard (tonic marked) and say which one it is.
   * *Build it*: tap the notes of a named scale.

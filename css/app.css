@@ -241,3 +241,7 @@ details.why p { margin: 4px 0 0; line-height: 1.4; }
 .kb .key.target { fill: #b58cff; stroke: #6d3fd1; stroke-width: 1.2; } .kb .key.black.target { fill: #7d55d6; }
 .kb-legend { margin: -2px 2px 4px; }
 .lg-good { color: var(--good); font-weight: 700; } .lg-target { color: #b58cff; font-weight: 700; }
+
+/* quality buttons prefixed with the chosen root (e.g. F♯/G♭Δ7♯5): wrap instead of clipping */
+.qual-grid .chip { white-space: nowrap; line-height: 1.15; padding: 4px 1px; min-width: 0; letter-spacing: -.01em; }
+@media (max-width: 359px) { .qual-grid .chip { font-size: 11px; } }

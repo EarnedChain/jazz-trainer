@@ -463,7 +463,7 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   for (const t of PL.STARTER) { if (t !== 'Fly Me To The Moon') ok(apple[t] || apple[Object.keys(apple).find((x) => PL.keyOf(x) === PL.keyOf(t))], 'starter tune has an Apple preview (Fly Me To The Moon stays on YouTube: only a smooth-jazz preview exists): ' + t); }
   ok(!apple['Fly Me To The Moon'], 'smooth-jazz-only tune falls back to YouTube');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  ok(/VERSION = 'jt-v12'/.test(sw), 'service worker cache is jt-v12');
+  ok(/VERSION = 'jt-v13'/.test(sw), 'service worker cache is jt-v13');
   ok(sw.includes("'js/apple.js'") && sw.includes("'data/apple.json'"), 'service worker precaches apple.js + apple.json');
   ok(/origin !== location\.origin\) return/.test(sw), 'service worker ignores cross-origin requests, so Apple preview audio is never cached');
   ok(!/itunes|mzstatic/.test(sw), 'service worker has no Apple host rules');
@@ -752,6 +752,39 @@ eq(parseTime('1:23'), 83, 'm:ss'); eq(parseTime('0:05'), 5, '0:05');
   ok(/C ?min/.test(exm.answerPlain), 'minor triad reveal uses min: ' + exm.answerPlain);
   const exd = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'dim', inversion: 0, notes: [48, 51, 54] }, null, { requireInversion: true });
   ok(/C ?°(?!7)/.test(exd.answerPlain) && !/dim/.test(exd.answerPlain), 'diminished triad reveal uses °: ' + exd.answerPlain);
+}
+
+
+// ---- jt-v13: enharmonic twins, min6 label, default chord types
+{
+  eq(M.qualityLabel('min6'), 'min6', 'minor 6 displayed as min6');
+  eq(M.parseChordAnswer('Cm6').type, 'min6', 'typed Cm6 still accepted');
+  eq(M.parseChordAnswer('Cmin6').type, 'min6', 'typed Cmin6 accepted');
+  const voiced = (r, t, inv) => { const n = M.voiceChord(r, t, inv, 48); return { pcs: n.map((x) => M.mod12(x)).sort((a, b) => a - b).join(','), bass: M.mod12(Math.min(...n)) }; };
+  let all = 0, bad = [];
+  for (const t of ['six', 'min7', 'm7b5', 'min6']) for (let r = 0; r < 12; r++) for (let inv = 0; inv < 4; inv++) {
+    const tw = F.enharmonicTwin(r, t, inv);
+    const a = voiced(r, t, inv), b = voiced(tw.rootPc, tw.type, tw.inversion);
+    all++;
+    if (a.pcs !== b.pcs || a.bass !== b.bass) bad.push(`${r} ${t} inv${inv} -> ${tw.rootPc} ${tw.type} inv${tw.inversion}`);
+  }
+  eq(bad.join('; '), '', `enharmonic twins match pitch classes + bass for all roots, 4 types, 4 inversions (${all} cases)`);
+  eq(all, 192, 'checked 192 voicings');
+  const nm = (r, t, inv) => F.alsoKnownAs({ kind: 'normal', rootPc: r, type: t, inversion: inv });
+  eq(nm(0, 'six', 0), 'Also known as A min7, 1st inversion', 'C6 root position also known as Amin7 1st inversion');
+  eq(nm(9, 'min7', 0), 'Also known as C 6, 3rd inversion', 'Amin7 root position also known as C6 3rd inversion');
+  eq(nm(11, 'm7b5', 0), 'Also known as D min6, 3rd inversion', 'Bø7 root position also known as Dmin6 3rd inversion');
+  eq(nm(2, 'min6', 0), 'Also known as B ø7, 1st inversion', 'Dmin6 root position also known as Bø7 1st inversion');
+  eq(nm(0, 'maj7', 0), null, 'no also-known-as for Δ7');
+  eq(F.alsoKnownAs({ kind: 'rl', rootPc: 0, type: 'min7', inversion: 0 }), null, 'no also-known-as for rootless voicings');
+  const okEx = F.explainChord({ kind: 'normal', rootPc: 0, rootName: 'C', type: 'six', inversion: 0, notes: M.voiceChord(0, 'six', 0, 48) }, M.parseChordAnswer('C6'), { requireInversion: true });
+  ok(okEx.correct, 'C6 graded correct (grading unchanged)');
+  const vc = fs.readFileSync(new URL('../js/view-chords.js', import.meta.url), 'utf8');
+  ok(/typesMig !== 13/.test(vc) && /'aug7', 'maj7s5', 'dom7b5', 'dom7sus'/.test(vc), 'one-time migration adds 7♯5, Δ7♯5, 7♭5, 7sus');
+  ok(/types: \[[^\]]*'aug7', 'maj7s5', 'dom7b5', 'dom7sus'/.test(vc), 'default chord types include 7♯5, Δ7♯5, 7♭5, 7sus');
+  ok(/function syncQualityLabels/.test(vc), 'quality buttons get the selected root prefix');
+  const au = fs.readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
+  ok(/dampAt\(rec, start \+ ARP_GAP\)/.test(au), 'arpeggio damps each note when the next starts');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

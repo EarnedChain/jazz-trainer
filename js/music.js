@@ -67,7 +67,7 @@ export const CHORD_TYPES = {
   dom7b5: { name: 'Dominant 7♭5 (7♭5)', sym: '7b5', tones: [[0,1],[4,3],[6,5],[10,7]], group: 'seventh' },
   dom7sus: { name: '7sus',       sym: '7sus', tones: [[0,1],[5,4],[7,5],[10,7]], group: 'seventh' },
   six:    { name: 'Major 6',      sym: '6',     tones: [[0,1],[4,3],[7,5],[9,6]], group: 'seventh' },
-  min6:   { name: 'Minor 6',      sym: 'm6',    tones: [[0,1],[3,3],[7,5],[9,6]], group: 'seventh', minor: true },
+  min6:   { name: 'Minor 6',      sym: 'min6',    tones: [[0,1],[3,3],[7,5],[9,6]], group: 'seventh', minor: true },
   dom9:   { name: 'Dominant 9',   sym: '9',     tones: [[0,1],[4,3],[7,5],[10,7],[14,9]], group: 'ext' },
   maj9:   { name: 'Major 9',      sym: 'maj9',  tones: [[0,1],[4,3],[7,5],[11,7],[14,9]], group: 'ext' },
   min9:   { name: 'Minor 9',      sym: 'm9',    tones: [[0,1],[3,3],[7,5],[10,7],[14,9]], group: 'ext', minor: true },
